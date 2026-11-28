@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications';
 import { CreateTransactionUseCase } from './application/create-transaction.use-case';
 import { DeleteTransactionUseCase } from './application/delete-transaction.use-case';
 import { GetTransactionQuery } from './application/get-transaction.query';
@@ -9,6 +10,7 @@ import { PrismaTransactionRepository } from './infrastructure/prisma-transaction
 import { TransactionsController } from './presentation/transactions.controller';
 
 @Module({
+  imports: [NotificationsModule],
   controllers: [TransactionsController],
   providers: [
     { provide: TransactionRepository, useClass: PrismaTransactionRepository },

@@ -4,17 +4,27 @@ import type { HouseholdContext } from '../../../common/auth/auth-context';
 import type { BudgetRecord } from '../domain/budget';
 import { BudgetCategoryInactiveError, BudgetCategoryNotExpenseError, BudgetCategoryNotFoundError } from '../domain/budget.errors';
 import { BudgetRepository } from '../domain/budget.repository';
+import { AlertEvaluator } from '../../notifications';
 
 /**
  * PUT /budgets — one budget per expense category per month (decision #18). Creates or updates the
  * amount/split; never touches transactions. Inactive categories keep an existing budget editable
- * but cannot get a new one.
+ * but cannot get a new one. Then evaluates budget alerts for that category-month (decisions #24, #26).
  */
 @Injectable()
 export class UpsertBudgetUseCase {
-  constructor(private readonly budgets: BudgetRepository) {}
+  constructor(
+    private readonly budgets: BudgetRepository,
+    private readonly alerts: AlertEvaluator,
+  ) {}
 
   async execute(ctx: HouseholdContext, input: UpsertBudgetInput): Promise<BudgetRecord> {
+    const budget = await this.write(ctx, input);
+    await this.alerts.afterBudgetChanges(ctx.householdId, [{ categoryId: budget.categoryId, year: budget.year, month: budget.month }]);
+    return budget;
+  }
+
+  private async write(ctx: HouseholdContext, input: UpsertBudgetInput): Promise<BudgetRecord> {
     const category = await this.budgets.findCategory(ctx.householdId, input.categoryId);
     if (!category) throw new BudgetCategoryNotFoundError();
     if (category.type !== 'EXPENSE') throw new BudgetCategoryNotExpenseError();

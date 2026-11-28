@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { authSessionResponseSchema, CSRF_HEADER_NAME, CSRF_HEADER_VALUE, REFRESH_COOKIE_NAME } from '@tandem/shared';
@@ -22,12 +22,13 @@ export interface E2eContext {
   close(): Promise<void>;
 }
 
-export async function createE2eApp(suite: string): Promise<E2eContext> {
+/** `override` lets a suite swap extra providers (e.g. a fixed Clock). */
+export async function createE2eApp(
+  suite: string,
+  override: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
+): Promise<E2eContext> {
   const mail = new RecordingMailService();
-  const mod = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(MailService)
-    .useValue(mail)
-    .compile();
+  const mod = await override(Test.createTestingModule({ imports: [AppModule] }).overrideProvider(MailService).useValue(mail)).compile();
   const app = mod.createNestApplication({ logger: ['error'] });
   configureApp(app);
   await app.init();

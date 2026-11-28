@@ -1,4 +1,5 @@
 import type { HouseholdContext } from '../../../common/auth/auth-context';
+import { RecordingAlertEvaluator } from '../../notifications/testing';
 import { InMemoryBudgetRepository } from '../__tests__/fakes';
 import {
   BudgetCategoryInactiveError,
@@ -22,11 +23,13 @@ function setup() {
     { id: 'old', householdId: 'hh_a', type: 'EXPENSE', isActive: false },
     { id: 'b_cat', householdId: 'hh_b', type: 'EXPENSE', isActive: true },
   );
+  const alerts = new RecordingAlertEvaluator();
   return {
     repo,
-    upsert: new UpsertBudgetUseCase(repo),
+    alerts,
+    upsert: new UpsertBudgetUseCase(repo, alerts),
     remove: new DeleteBudgetUseCase(repo),
-    copy: new CopyPreviousMonthBudgetsUseCase(repo),
+    copy: new CopyPreviousMonthBudgetsUseCase(repo, alerts),
   };
 }
 
@@ -97,5 +100,34 @@ describe('budgets use cases', () => {
     await t.upsert.execute(A, { categoryId: 'groceries', year: 2026, month: 12, amount: '500.00' });
     expect(await t.copy.execute(B, { year: 2027, month: 1 })).toBe(0);
     expect(await t.copy.execute(A, { year: 2027, month: 1 })).toBe(1);
+  });
+
+  describe('alert evaluation triggers (P4-004)', () => {
+    it('upsert (create and update) evaluates that category-month', async () => {
+      const t = setup();
+      await t.upsert.execute(A, { categoryId: 'groceries', ...nov, amount: '500.00' });
+      await t.upsert.execute(A, { categoryId: 'groceries', ...nov, amount: '400.00' });
+      expect(t.alerts.budgets).toEqual([
+        { householdId: 'hh_a', touched: [{ categoryId: 'groceries', ...nov }] },
+        { householdId: 'hh_a', touched: [{ categoryId: 'groceries', ...nov }] },
+      ]);
+    });
+
+    it('copy evaluates the copied budgets; nothing copied → no evaluation; rejected upsert → none', async () => {
+      const t = setup();
+      await t.upsert.execute(A, { categoryId: 'groceries', year: 2026, month: 10, amount: '500.00' });
+      await expect(t.upsert.execute(A, { categoryId: 'salary', ...nov, amount: '1.00' })).rejects.toBeInstanceOf(BudgetCategoryNotExpenseError);
+      expect(await t.copy.execute(A, nov)).toBe(1);
+      expect(await t.copy.execute(A, nov)).toBe(0);
+      expect(t.alerts.budgets).toHaveLength(2);
+      expect(t.alerts.budgets[1]).toEqual({ householdId: 'hh_a', touched: [{ categoryId: 'groceries', ...nov }] });
+    });
+
+    it('delete never evaluates', async () => {
+      const t = setup();
+      const b = await t.upsert.execute(A, { categoryId: 'groceries', ...nov, amount: '500.00' });
+      await t.remove.execute(A, b.id);
+      expect(t.alerts.budgets).toHaveLength(1);
+    });
   });
 });

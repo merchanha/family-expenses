@@ -10,4 +10,6 @@ export * from './transactions';
 export * from './summaries';
 export * from './budgets';
 export * from './financial-progress';
+
+export * from './notifications';
 export { z } from 'zod';

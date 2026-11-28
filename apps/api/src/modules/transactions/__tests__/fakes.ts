@@ -10,7 +10,7 @@ export class InMemoryTransactionRepository extends TransactionRepository {
 
   async findById(householdId: string, id: string): Promise<TransactionState | null> {
     const r = this.rows.find((t) => t.id === id && t.householdId === householdId);
-    return r ? { id: r.id, type: r.type, categoryId: r.categoryId } : null;
+    return r ? { id: r.id, type: r.type, categoryId: r.categoryId, transactionDate: r.transactionDate } : null;
   }
   async findCategory(householdId: string, categoryId: string) {
     const c = this.categories.find((x) => x.id === categoryId && x.householdId === householdId);

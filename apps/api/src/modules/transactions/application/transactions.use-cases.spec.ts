@@ -1,5 +1,6 @@
 import type { CreateTransactionInput } from '@tandem/shared';
 import type { HouseholdContext } from '../../../common/auth/auth-context';
+import { RecordingAlertEvaluator } from '../../notifications/testing';
 import { InMemoryTransactionRepository } from '../__tests__/fakes';
 import {
   CategoryInactiveError,
@@ -24,11 +25,13 @@ function setup() {
     { id: 'b_cat', householdId: 'hh_b', type: 'EXPENSE', isActive: true },
   );
   repo.members.push({ householdId: 'hh_a', userId: 'ana' }, { householdId: 'hh_a', userId: 'bruno' }, { householdId: 'hh_b', userId: 'carla' });
+  const alerts = new RecordingAlertEvaluator();
   return {
     repo,
-    create: new CreateTransactionUseCase(repo),
-    update: new UpdateTransactionUseCase(repo),
-    remove: new DeleteTransactionUseCase(repo),
+    alerts,
+    create: new CreateTransactionUseCase(repo, alerts),
+    update: new UpdateTransactionUseCase(repo, alerts),
+    remove: new DeleteTransactionUseCase(repo, alerts),
   };
 }
 
@@ -121,5 +124,49 @@ describe('transactions use cases', () => {
     await t.remove.execute(A, id);
     expect(t.repo.rows).toHaveLength(0);
     await expect(t.remove.execute(A, id)).rejects.toBeInstanceOf(TransactionNotFoundError);
+  });
+
+  describe('alert evaluation triggers (P4-004)', () => {
+    it('create: expenses trigger, income does not', async () => {
+      const t = setup();
+      await t.create.execute(A, expense());
+      await t.create.execute(A, expense({ type: 'INCOME', categoryId: 'salary' }));
+      expect(t.alerts.expenses).toEqual([{ householdId: 'hh_a', touched: [{ categoryId: 'groceries', transactionDate: '2026-11-20' }] }]);
+    });
+
+    it('update: evaluates both the old and the new expense category-month', async () => {
+      const t = setup();
+      t.repo.categories.push({ id: 'rent', householdId: 'hh_a', type: 'EXPENSE', isActive: true });
+      const id = await t.create.execute(A, expense());
+      await t.update.execute(A, id, { categoryId: 'rent', transactionDate: '2026-10-31' });
+      expect(t.alerts.expenses[1].touched).toEqual([
+        { categoryId: 'groceries', transactionDate: '2026-11-20' },
+        { categoryId: 'rent', transactionDate: '2026-10-31' },
+      ]);
+    });
+
+    it('update: expense → income evaluates only the old side; income edits do not trigger', async () => {
+      const t = setup();
+      const id = await t.create.execute(A, expense());
+      await t.update.execute(A, id, { type: 'INCOME', categoryId: 'salary' });
+      expect(t.alerts.expenses[1].touched).toEqual([{ categoryId: 'groceries', transactionDate: '2026-11-20' }]);
+      await t.update.execute(A, id, { amount: '9.00' });
+      expect(t.alerts.expenses).toHaveLength(2);
+    });
+
+    it('delete: evaluates the removed expense; failures and other households do not trigger', async () => {
+      const t = setup();
+      const id = await t.create.execute(A, expense());
+      await expect(t.remove.execute(B, id)).rejects.toBeInstanceOf(TransactionNotFoundError);
+      await t.remove.execute(A, id);
+      expect(t.alerts.expenses).toHaveLength(2);
+      expect(t.alerts.expenses[1]).toEqual({ householdId: 'hh_a', touched: [{ categoryId: 'groceries', transactionDate: '2026-11-20' }] });
+    });
+
+    it('a rejected write never evaluates', async () => {
+      const t = setup();
+      await expect(t.create.execute(A, expense({ categoryId: 'old' }))).rejects.toBeInstanceOf(CategoryInactiveError);
+      expect(t.alerts.expenses).toHaveLength(0);
+    });
   });
 });

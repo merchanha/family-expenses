@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { toDecimal } from '../../../common/money';
-import { dateOnlyToDate } from '../../../common/period';
+import { dateOnlyToDate, dateToDateOnly } from '../../../common/period';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { CategoryRef, NewTransaction, TransactionPatch, TransactionState } from '../domain/transaction';
 import { TransactionRepository } from '../domain/transaction.repository';
@@ -11,11 +11,12 @@ export class PrismaTransactionRepository extends TransactionRepository {
     super();
   }
 
-  findById(householdId: string, transactionId: string): Promise<TransactionState | null> {
-    return this.prisma.transaction.findFirst({
+  async findById(householdId: string, transactionId: string): Promise<TransactionState | null> {
+    const row = await this.prisma.transaction.findFirst({
       where: { id: transactionId, householdId },
-      select: { id: true, type: true, categoryId: true },
+      select: { id: true, type: true, categoryId: true, transactionDate: true },
     });
+    return row ? { ...row, transactionDate: dateToDateOnly(row.transactionDate) } : null;
   }
 
   findCategory(householdId: string, categoryId: string): Promise<CategoryRef | null> {
