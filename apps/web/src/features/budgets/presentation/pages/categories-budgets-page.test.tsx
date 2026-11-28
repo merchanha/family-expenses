@@ -191,6 +191,28 @@ describe('Categories & Budgets page: envelopes', () => {
     });
   });
 
+  it('refreshes the unread badge after a budget change, since it can raise a threshold alert (P4)', async () => {
+    let unread = 0;
+    api({
+      'GET /api/budgets/utilization': () => jsonResponse(budgetUtilization({ items: [pets2] })),
+      'GET /api/notifications/unread-count': () => jsonResponse({ count: unread }),
+      'PUT /api/budgets': () => {
+        unread = 1;
+        return jsonResponse({
+          id: 'b5', categoryId: 'c5', year: 2026, month: 11, amount: '20.00', currency: 'ARS',
+          splitPartner1Percent: null, createdAt: '2026-11-14T12:00:00.000Z', updatedAt: '2026-11-14T12:00:00.000Z',
+        });
+      },
+    });
+    renderRoute('/categories?month=2026-11');
+    await userEvent.click(await screen.findByRole('button', { name: 'Set budget for Pets' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Set budget: Pets' });
+    await userEvent.type(within(drawer).getByLabelText('Monthly budget (ARS)'), '20');
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Set budget' }));
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'Notifications (1 unread)' })).toBeInTheDocument();
+  });
+
   it('edits the split and validates it', async () => {
     const fetchMock = api({
       'PUT /api/budgets': () =>

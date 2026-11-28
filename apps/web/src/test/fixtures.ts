@@ -10,6 +10,7 @@ import type {
   CurrentHouseholdResponse,
   CurrentUserResponse,
   HouseholdMember,
+  Notification,
 } from '@tandem/shared';
 
 const NOW = '2026-11-14T12:00:00.000Z';
@@ -212,5 +213,58 @@ export function financialProgress(overrides: Partial<FinancialProgressResponse> 
       },
     ],
     ...overrides,
+  };
+}
+
+type BudgetAlert = Extract<Notification, { type: 'BUDGET_THRESHOLD' }>;
+type SpendingAlert = Extract<Notification, { type: 'SPENDING_INCREASE' }>;
+
+export function budgetAlert(overrides: Partial<BudgetAlert> = {}, metadata: Partial<BudgetAlert['metadata']> = {}): BudgetAlert {
+  return {
+    id: 'n1',
+    type: 'BUDGET_THRESHOLD',
+    title: 'Groceries is at 90% of its budget',
+    description: '$ 90.000,00 of $ 100.000,00 spent in November 2026 (90,00%).',
+    isRead: false,
+    createdAt: NOW,
+    ...overrides,
+    metadata: {
+      categoryId: 'c1',
+      categoryName: 'Groceries',
+      year: 2026,
+      month: 11,
+      threshold: 90,
+      utilization: '90.00',
+      spent: '90000.00',
+      budget: '100000.00',
+      ...metadata,
+    },
+  };
+}
+
+export function spendingAlert(overrides: Partial<SpendingAlert> = {}, metadata: Partial<SpendingAlert['metadata']> = {}): SpendingAlert {
+  return {
+    id: 'n2',
+    type: 'SPENDING_INCREASE',
+    title: 'Household spending is up 30,00% vs last month',
+    description: '$ 260.000,00 on Nov 1–14 vs $ 200.000,00 on Oct 1–14.',
+    isRead: false,
+    createdAt: NOW,
+    ...overrides,
+    metadata: {
+      scope: 'TOTAL',
+      categoryId: null,
+      categoryName: null,
+      year: 2026,
+      month: 11,
+      current: '260000.00',
+      previous: '200000.00',
+      variancePercent: '30.00',
+      currentFrom: '2026-11-01',
+      currentTo: '2026-11-14',
+      previousFrom: '2026-10-01',
+      previousTo: '2026-10-14',
+      ...metadata,
+    },
   };
 }

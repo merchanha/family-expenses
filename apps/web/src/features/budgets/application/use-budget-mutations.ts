@@ -3,10 +3,18 @@ import type { CopyPreviousMonthBudgetsInput, UpsertBudgetInput } from '@tandem/s
 import { budgetKeys } from '@/features/budgets/application/budget-keys';
 import { copyPreviousMonthBudgets, deleteBudget, upsertBudget } from '@/features/budgets/infrastructure/budgets-api';
 
-/** Budgets never change transactions (BUSINESS_RULES §3), so only budget aggregates refresh. */
+/**
+ * Budgets never change transactions (BUSINESS_RULES §3), so only budget aggregates refresh,
+ * plus notifications: a budget change can raise a threshold alert (P4). The `notifications`
+ * root is named here, not imported, so budgets doesn't depend on the notifications feature.
+ */
 function useInvalidateBudgets() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: budgetKeys.all });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: budgetKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    ]);
 }
 
 export function useUpsertBudget() {
