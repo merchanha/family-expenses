@@ -5,6 +5,8 @@ export interface TransactionState {
   id: string;
   type: TransactionType;
   categoryId: string;
+  /** `YYYY-MM-DD`. */
+  transactionDate: string;
 }
 
 /** The category being assigned, as seen from the caller's household. */

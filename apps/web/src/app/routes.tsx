@@ -28,6 +28,10 @@ const FinancialProgressPage = lazyPage(
   () => import('@/features/financial-progress/presentation/pages/financial-progress-page'),
   'FinancialProgressPage',
 );
+const NotificationsPage = lazyPage(
+  () => import('@/features/notifications/presentation/pages/notifications-page'),
+  'NotificationsPage',
+);
 const SettingsPage = lazyPage(() => import('@/features/households/presentation/pages/settings-page'), 'SettingsPage');
 const OnboardingPage = lazyPage(() => import('@/features/households/presentation/pages/onboarding-page'), 'OnboardingPage');
 const JoinHouseholdPage = lazyPage(
@@ -70,7 +74,7 @@ export const routes: RouteObject[] = [
           { path: '/progress', element: <FinancialProgressPage /> },
           { path: '/goals', element: <PlaceholderPage title="Savings Goals" milestone="P5" /> },
           { path: '/insights', element: <PlaceholderPage title="AI Insights" milestone="P6" /> },
-          { path: '/notifications', element: <PlaceholderPage title="Notifications" milestone="P4" /> },
+          { path: '/notifications', element: <NotificationsPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },

@@ -59,6 +59,8 @@ model User {
   passwordResetTokens  PasswordResetToken[]
   refreshTokens        RefreshToken[]
   notifications        Notification[]
+  notificationReads    NotificationRead[]
+  notificationPreference NotificationPreference?
 }
 
 model Household {
@@ -265,13 +267,37 @@ model Notification {
   description String
   /// Optional links: categoryId, budgetId, transactionId, goalId
   metadata    Json?
-  isRead      Boolean          @default(false)
   dedupeKey   String?          // prevent duplicate alerts for same event
   createdAt   DateTime         @default(now())
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   user      User?     @relation(fields: [userId], references: [id])
+  reads     NotificationRead[]
 
   @@unique([householdId, dedupeKey])
-  @@index([householdId, isRead, createdAt])
+  @@index([householdId, createdAt])
+}
+
+/// Per-user read state (decision #22): unread for me = no row for (notification, me).
+model NotificationRead {
+  notificationId String
+  userId         String
+  readAt         DateTime @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  @@index([userId])
+}
+
+/// Per-user alert visibility (decision #27). No row = both on. "Off" hides, never suppresses creation.
+model NotificationPreference {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  budgetAlerts           Boolean  @default(true)
+  spendingIncreaseAlerts Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -1,5 +1,6 @@
 import { NavLink, useSearchParams } from 'react-router-dom';
 import { NAV_ITEMS } from '@/app/nav';
+import { UnreadBadge } from '@/features/notifications';
 import { cn } from '@/lib/utils';
 
 /** Chrome-level view state that follows the user between pages. */
@@ -15,7 +16,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const search = kept.toString() ? `?${kept.toString()}` : '';
   return (
     <nav aria-label="Main" className="flex flex-col gap-1 px-space-md py-space-sm">
-      {NAV_ITEMS.map(({ to, label, icon: Icon, badge }) => (
+      {NAV_ITEMS.map(({ to, label, icon: Icon, badge, unreadCount }) => (
         <NavLink
           key={to}
           to={{ pathname: to, search }}
@@ -38,6 +39,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               {badge}
             </span>
           )}
+          {unreadCount && <UnreadBadge />}
         </NavLink>
       ))}
     </nav>

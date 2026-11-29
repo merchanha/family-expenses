@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import { MonthPicker } from '@/components/layout/month-picker';
 import { SidebarBrand, SidebarContent } from '@/components/layout/sidebar';
 import { PartnerFilter, SplitIndicator, useCurrentHousehold } from '@/features/households';
+import { NotificationsBell } from '@/features/notifications';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
@@ -43,6 +44,7 @@ export function AppHeader({ title, monthScoped = false }: { title: string; month
       <div className="flex shrink-0 items-center gap-space-sm">
         <PartnerFilter />
         <HeaderSplitIndicator />
+        <NotificationsBell />
       </div>
     </header>
   );

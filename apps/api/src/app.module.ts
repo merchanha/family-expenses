@@ -14,6 +14,7 @@ import { TransactionsModule } from './modules/transactions/transactions.module';
 import { SummariesModule } from './modules/summaries/summaries.module';
 import { BudgetsModule } from './modules/budgets/budgets.module';
 import { FinancialProgressModule } from './modules/financial-progress/financial-progress.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { FinancialProgressModule } from './modules/financial-progress/financial-
     SummariesModule,
     BudgetsModule,
     FinancialProgressModule,
+    NotificationsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

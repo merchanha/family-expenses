@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications';
 import { CopyPreviousMonthBudgetsUseCase } from './application/copy-previous-month-budgets.use-case';
 import { DeleteBudgetUseCase } from './application/delete-budget.use-case';
 import { GetBudgetUtilizationQuery } from './application/get-budget-utilization.query';
@@ -8,6 +9,7 @@ import { PrismaBudgetRepository } from './infrastructure/prisma-budget.repositor
 import { BudgetsController } from './presentation/budgets.controller';
 
 @Module({
+  imports: [NotificationsModule],
   controllers: [BudgetsController],
   providers: [
     { provide: BudgetRepository, useClass: PrismaBudgetRepository },

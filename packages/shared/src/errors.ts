@@ -35,6 +35,7 @@ export const ApiErrorCode = {
   BUDGET_CATEGORY_NOT_EXPENSE: 'BUDGET_CATEGORY_NOT_EXPENSE',
   /** Financial Progress cannot be anchored on a month after the current one (422). */
   FUTURE_PERIOD: 'FUTURE_PERIOD',
+  NOTIFICATION_NOT_FOUND: 'NOTIFICATION_NOT_FOUND',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
