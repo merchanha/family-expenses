@@ -6,7 +6,10 @@ import type {
   SavingsGoalListResponse,
   TransactionCategory,
 } from '@tandem/shared';
+import { ApiErrorCode } from '@tandem/shared';
 import type { HouseholdContext } from '../../../common/auth/auth-context';
+import { FixedClock } from '../../../common/testing/fakes';
+import { FixedTimezone } from '../__tests__/fakes';
 import type { GetBudgetUtilizationQuery } from '../../budgets';
 import type { GetFinancialProgressQuery } from '../../financial-progress';
 import type { ListSavingsGoalsQuery } from '../../savings';
@@ -92,7 +95,7 @@ const lines: RecentTransactionsResult = {
   recentTransactions: { shown: 1, totalInPeriod: 1, items: [{ date: '2026-11-20', type: 'EXPENSE', description: 'Dinner', amount: '120000.00', category: 'Restaurants', paidBy: 'Ana' }] },
 };
 
-function setup(opts: { items?: BudgetUtilizationResponse['items']; goals?: SavingsGoal[] } = {}) {
+function setup(opts: { items?: BudgetUtilizationResponse['items']; goals?: SavingsGoal[]; now?: string } = {}) {
   const calls: Record<string, unknown[]> = {};
   const stub = <T>(name: string, value: T) => ({
     execute: async (...args: unknown[]) => {
@@ -107,6 +110,8 @@ function setup(opts: { items?: BudgetUtilizationResponse['items']; goals?: Savin
     stub('progress', progress) as unknown as GetFinancialProgressQuery,
     stub('goals', goals) as unknown as ListSavingsGoalsQuery,
     stub('lines', lines) as unknown as RecentTransactionsQuery,
+    new FixedTimezone('America/Argentina/Buenos_Aires'),
+    new FixedClock(new Date(opts.now ?? '2026-11-29T15:00:00.000Z')),
   );
   return { assembler, calls };
 }
@@ -114,7 +119,7 @@ function setup(opts: { items?: BudgetUtilizationResponse['items']; goals?: Savin
 describe('FinanceContextAssembler (FOR-86, #47)', () => {
   it('copies the figures exactly as the existing modules computed them', async () => {
     const { assembler } = setup();
-    const c = await assembler.assemble(ctx, 2026, 11);
+    const c = await assembler.assemble(ctx, 2026, 11, 'QUESTION');
     expect(c.totals).toEqual({
       income: '500000.00',
       expenses: '182345.50',
@@ -138,7 +143,7 @@ describe('FinanceContextAssembler (FOR-86, #47)', () => {
 
   it('is scoped to the guard-resolved household, the requested month and the whole household (no partner filter)', async () => {
     const { assembler, calls } = setup();
-    await assembler.assemble(ctx, 2026, 11);
+    await assembler.assemble(ctx, 2026, 11, 'QUESTION');
     expect(calls.summary).toEqual([ctx, { year: 2026, month: 11 }]);
     expect(calls.budgets).toEqual([ctx, { year: 2026, month: 11 }]);
     expect(calls.progress).toEqual([ctx, { year: 2026, month: 11, window: 'MOM' }]);
@@ -147,9 +152,26 @@ describe('FinanceContextAssembler (FOR-86, #47)', () => {
     for (const name of ['summary', 'budgets', 'progress']) expect(calls[name][1]).not.toHaveProperty('partner');
   });
 
+  it('a future month (household timezone) → 422 FUTURE_PERIOD with AI wording, before any query runs', async () => {
+    // 2026-12-01T02:30Z is still 30 November in Buenos Aires, so December hasn't started there.
+    const { assembler, calls } = setup({ now: '2026-12-01T02:30:00.000Z' });
+    await expect(assembler.assemble(ctx, 2026, 12, 'MONTHLY_SUMMARY')).rejects.toMatchObject({
+      code: ApiErrorCode.FUTURE_PERIOD,
+      message: 'AI summaries are available for the current month and earlier.',
+    });
+    await expect(assembler.assemble(ctx, 2027, 1, 'QUESTION')).rejects.toMatchObject({
+      code: ApiErrorCode.FUTURE_PERIOD,
+      message: 'Tandem Co-pilot can answer questions about the current month and earlier.',
+    });
+    expect(calls).toEqual({});
+    // The current and past months are fine.
+    await expect(assembler.assemble(ctx, 2026, 11, 'MONTHLY_SUMMARY')).resolves.toBeDefined();
+    await expect(assembler.assemble(ctx, 2025, 12, 'QUESTION')).resolves.toBeDefined();
+  });
+
   it('never includes ids, emails, goal descriptions or other private fields', async () => {
     const { assembler } = setup();
-    const json = JSON.stringify(await assembler.assemble(ctx, 2026, 11));
+    const json = JSON.stringify(await assembler.assemble(ctx, 2026, 11, 'QUESTION'));
     expect(json).not.toMatch(/"id"|Id"|-id"|email|private note|token/i);
   });
 
@@ -158,7 +180,7 @@ describe('FinanceContextAssembler (FOR-86, #47)', () => {
       items: [envelope('Unused', '0.00', null), envelope('Rent', '0.00', '1000.00')],
       goals: [goal('Old', 'ARCHIVED'), goal('Done', 'COMPLETED')],
     });
-    const c = await assembler.assemble(ctx, 2026, 11);
+    const c = await assembler.assemble(ctx, 2026, 11, 'QUESTION');
     expect(c.expenseCategories.map((e) => e.name)).toEqual(['Rent']);
     expect(c.savingsGoals.map((g) => g.name)).toEqual(['Done']);
   });
@@ -166,7 +188,7 @@ describe('FinanceContextAssembler (FOR-86, #47)', () => {
   it('bounds the size: categories, goals and names', async () => {
     const many = Array.from({ length: 60 }, (_, i) => envelope(`Category ${String(i).padStart(2, '0')} ${'x'.repeat(80)}`, `${i + 1}.00`, null));
     const { assembler } = setup({ items: many, goals: Array.from({ length: 30 }, (_, i) => goal(`Goal ${i}`, 'ACTIVE')) });
-    const c = await assembler.assemble(ctx, 2026, 11);
+    const c = await assembler.assemble(ctx, 2026, 11, 'QUESTION');
     expect(c.expenseCategories).toHaveLength(CONTEXT_LIMITS.categories);
     expect(c.expenseCategories[0].spent).toBe('60.00');
     expect(c.expenseCategories.every((e) => e.name.length <= CONTEXT_LIMITS.nameLength)).toBe(true);

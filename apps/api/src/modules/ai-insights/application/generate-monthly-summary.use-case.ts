@@ -15,7 +15,7 @@ import { toSummaryResponse } from './get-monthly-summary.query';
 
 /**
  * POST /ai/monthly-summary (FOR-87, FOR-89, decision #48). On demand only; one SUMMARY unit.
- * Order: provider available → context (future month 422) → something to summarize (422, free) →
+ * Order: provider available → context (future month 422, AI wording) → something to summarize (422, free) →
  * reserve (429) → call → parse + grounding check → upsert. Provider failure → refund + 503; invalid
  * or ungrounded output → refund + 502 AI_INVALID_OUTPUT; a refusal counts (the call was made) and
  * answers 502 AI_REFUSED.
@@ -32,7 +32,7 @@ export class GenerateMonthlySummaryUseCase {
 
   async execute(ctx: HouseholdContext, input: GenerateMonthlySummaryInput): Promise<AiMonthlySummary> {
     if (!this.generator.available) throw new AiUnavailableError();
-    const context = await this.assembler.assemble(ctx, input.year, input.month);
+    const context = await this.assembler.assemble(ctx, input.year, input.month, 'MONTHLY_SUMMARY');
     if (context.totals.transactionCount === 0) throw new NothingToSummarizeError();
 
     const reservation = await this.allowance.reserve(ctx, 'SUMMARY');

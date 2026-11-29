@@ -27,6 +27,21 @@ export class AiSummaryRefusedError extends BadUpstreamOutputError {
   }
 }
 
+/**
+ * The AI context covers months that have started (household timezone). Checked before Financial
+ * Progress runs, so the user sees AI wording rather than that module's (QA F2).
+ */
+export class AiFuturePeriodError extends BusinessRuleError {
+  constructor(task: 'MONTHLY_SUMMARY' | 'QUESTION') {
+    super(
+      task === 'MONTHLY_SUMMARY'
+        ? 'AI summaries are available for the current month and earlier.'
+        : 'Tandem Co-pilot can answer questions about the current month and earlier.',
+      ApiErrorCode.FUTURE_PERIOD,
+    );
+  }
+}
+
 export class NothingToSummarizeError extends BusinessRuleError {
   constructor() {
     super('Nothing to summarize yet', ApiErrorCode.AI_NOTHING_TO_SUMMARIZE);

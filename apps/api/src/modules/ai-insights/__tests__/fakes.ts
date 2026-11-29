@@ -63,7 +63,7 @@ export class ScriptedTextGenerator extends AiTextGenerator {
 export class StubAssembler extends FinanceContextAssembler {
   calls = 0;
   constructor(public context: FinanceContext = sampleContext()) {
-    super(...([null, null, null, null, null] as unknown as ConstructorParameters<typeof FinanceContextAssembler>));
+    super(...([null, null, null, null, null, null, null] as unknown as ConstructorParameters<typeof FinanceContextAssembler>));
   }
   async assemble(): Promise<FinanceContext> {
     this.calls += 1;

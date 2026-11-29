@@ -67,6 +67,13 @@ export interface MoneyChange {
 
 export type PartnerLabel = 'Partner 1' | 'Partner 2';
 
+/** `year`/`month` is after the month of `today` (`YYYY-MM-DD`, household timezone). */
+export function isFutureMonth(year: number, month: number, today: string): boolean {
+  const todayYear = parseInt(today.slice(0, 4), 10);
+  const todayMonth = parseInt(today.slice(5, 7), 10);
+  return year * 12 + month > todayYear * 12 + todayMonth;
+}
+
 /** Size bounds (#47): the context stays small and predictable whatever the household records. */
 export const CONTEXT_LIMITS = {
   transactions: 100,

@@ -32,7 +32,7 @@ export class AskQuestionUseCase {
 
   async execute(ctx: HouseholdContext, input: AskQuestionCommand): Promise<AskQuestionResponse> {
     if (!this.generator.available) throw new AiUnavailableError();
-    const context = await this.assembler.assemble(ctx, input.year, input.month);
+    const context = await this.assembler.assemble(ctx, input.year, input.month, 'QUESTION');
     const reservation = await this.allowance.reserve(ctx, 'QUESTION');
     const started = Date.now();
     const log = (outcome: AiCallOutcome, extra: Partial<Parameters<typeof logAiCall>[0]> = {}) =>

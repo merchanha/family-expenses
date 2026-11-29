@@ -214,8 +214,15 @@ describe('AI Insights (e2e)', () => {
 
     it('periods: a future month → 422 FUTURE_PERIOD; a month with no transactions → 422, nothing counted', async () => {
       const before = await usage(ana);
-      expect((await ask(ana, 'x', { month: 12 }).expect(422)).body.error).toBe('FUTURE_PERIOD');
-      expect((await api(ana).post('/ai/monthly-summary', { year: 2026, month: 12 }).expect(422)).body.error).toBe('FUTURE_PERIOD');
+      expect((await ask(ana, 'x', { month: 12 }).expect(422)).body).toMatchObject({
+        error: 'FUTURE_PERIOD',
+        message: 'Tandem Co-pilot can answer questions about the current month and earlier.',
+      });
+      expect((await api(ana).post('/ai/monthly-summary', { year: 2026, month: 12 }).expect(422)).body).toEqual({
+        statusCode: 422,
+        error: 'FUTURE_PERIOD',
+        message: 'AI summaries are available for the current month and earlier.',
+      });
       expect((await api(ana).post('/ai/monthly-summary', { year: 2026, month: 9 }).expect(422)).body).toMatchObject({ error: 'AI_NOTHING_TO_SUMMARIZE', message: 'Nothing to summarize yet' });
       expect(await usage(ana)).toEqual(before);
     });

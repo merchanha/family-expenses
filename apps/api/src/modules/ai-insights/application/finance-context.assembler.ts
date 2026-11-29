@@ -2,11 +2,16 @@ import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { SavingsGoalStatus } from '@tandem/shared';
 import type { HouseholdContext } from '../../../common/auth/auth-context';
+import { Clock } from '../../../common/clock';
+import { todayInTimeZone } from '../../../common/period';
 import { GetBudgetUtilizationQuery } from '../../budgets';
 import { GetFinancialProgressQuery } from '../../financial-progress';
 import { ListSavingsGoalsQuery } from '../../savings';
 import { GetPeriodSummaryQuery } from '../../summaries';
-import { CONTEXT_LIMITS, sanitizeDataText, type FinanceContext, type MoneyChange } from '../domain/finance-context';
+import type { AiTask } from '../domain/ai-text-generator';
+import { AiFuturePeriodError } from '../domain/ai-insights.errors';
+import { CONTEXT_LIMITS, isFutureMonth, sanitizeDataText, type FinanceContext, type MoneyChange } from '../domain/finance-context';
+import { HouseholdTimezoneQuery } from './household-timezone.query';
 import { RecentTransactionsQuery } from './recent-transactions.query';
 
 const name = (value: string) => sanitizeDataText(value, CONTEXT_LIMITS.nameLength);
@@ -21,7 +26,8 @@ const change = (m: { current: string; previous: string; changeAmount: string; ch
  * FOR-86 / decision #47: the Co-pilot's view of one month, built only from the guard-resolved
  * household and only through the existing read queries (the same numbers as the screens). Whole
  * household: the partner filter never applies. Adds no financial math — it only selects, renames,
- * orders and bounds what those queries return. A future month → FuturePeriodError (422).
+ * orders and bounds what those queries return. A future month (household timezone) → 422
+ * FUTURE_PERIOD with AI wording, before any other query runs.
  */
 @Injectable()
 export class FinanceContextAssembler {
@@ -31,10 +37,13 @@ export class FinanceContextAssembler {
     private readonly financialProgress: GetFinancialProgressQuery,
     private readonly savingsGoals: ListSavingsGoalsQuery,
     private readonly recentTransactions: RecentTransactionsQuery,
+    private readonly timezone: HouseholdTimezoneQuery,
+    private readonly clock: Clock,
   ) {}
 
-  async assemble(ctx: HouseholdContext, year: number, month: number): Promise<FinanceContext> {
-    // The comparison runs first: it rejects a future month before any other query runs.
+  async assemble(ctx: HouseholdContext, year: number, month: number, task: AiTask): Promise<FinanceContext> {
+    const today = todayInTimeZone(this.clock.now(), await this.timezone.execute(ctx.householdId));
+    if (isFutureMonth(year, month, today)) throw new AiFuturePeriodError(task);
     const progress = await this.financialProgress.execute(ctx, { year, month, window: 'MOM' });
     const [summary, budgets, goals] = await Promise.all([
       this.periodSummary.execute(ctx, { year, month }),
