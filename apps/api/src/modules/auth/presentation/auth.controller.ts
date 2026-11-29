@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
+import { CredentialThrottle } from '../../../common/throttle';
 import type { Request, Response } from 'express';
 import {
   forgotPasswordSchema,
@@ -53,7 +54,7 @@ export class AuthController {
   ) {}
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @CredentialThrottle()
   @Post('register')
   async register(
     @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
@@ -63,7 +64,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @CredentialThrottle()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -74,7 +75,8 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(CsrfHeaderGuard, ThrottlerGuard)
+  @UseGuards(CsrfHeaderGuard)
+  @CredentialThrottle()
   @SkipThrottle({ auth: true, refresh: false })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -97,7 +99,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @CredentialThrottle()
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
   async forgotPassword(
@@ -108,7 +110,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @CredentialThrottle()
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput): Promise<void> {

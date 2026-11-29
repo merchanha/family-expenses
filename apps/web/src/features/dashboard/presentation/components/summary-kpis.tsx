@@ -1,4 +1,5 @@
-import { ArrowDownLeft, ArrowUpRight, Percent, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, PiggyBank, Wallet } from 'lucide-react';
 import type { PeriodSummaryResponse } from '@tandem/shared';
 import { MoneyAmount } from '@/components/money-amount';
 import { formatMoney, formatPercent } from '@/lib/money';
@@ -10,6 +11,11 @@ const WRAP = 'whitespace-normal';
 
 function isNegative(amount: string): boolean {
   return amount.trim().startsWith('-');
+}
+
+/** "0", "0.00": a string check for the empty-state copy, not arithmetic. */
+function isZero(amount: string): boolean {
+  return /^-?0+(?:\.0+)?$/.test(amount.trim());
 }
 
 export function SummaryKpis({ summary }: { summary: PeriodSummaryResponse }) {
@@ -44,10 +50,35 @@ export function SummaryKpis({ summary }: { summary: PeriodSummaryResponse }) {
         footer="Income − expenses, before savings"
       />
       <KpiCard
-        label="Savings rate"
-        icon={Percent}
-        value={<span className={summary.savingsRate === null ? 'text-headline-md text-on-surface-variant' : 'tabular'}>{formatPercent(summary.savingsRate)}</span>}
-        footer={summary.savingsRate === null ? 'Needs income this month' : 'Share of income not spent'}
+        label="Savings & Investing"
+        icon={PiggyBank}
+        value={<MoneyAmount amount={summary.savingsContributions} currency={summary.currency} className={WRAP} />}
+        valueTitle={formatMoney(summary.savingsContributions, { currency: summary.currency })}
+        footer={
+          <div className="flex flex-col gap-1">
+            <span>{isZero(summary.savingsContributions) ? 'No contributions this month' : 'Saved to goals this month'}</span>
+            <dl className="flex flex-col gap-0.5">
+              <div className="flex flex-wrap justify-between gap-x-space-sm">
+                <dt>Available balance</dt>
+                <dd>
+                  <MoneyAmount
+                    amount={summary.availableBalance}
+                    currency={summary.currency}
+                    className={isNegative(summary.availableBalance) ? 'text-danger-text' : 'text-on-surface'}
+                  />
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-space-sm">
+                <dt>Savings rate</dt>
+                <dd className="tabular text-on-surface">{formatPercent(summary.savingsRate)}</dd>
+              </div>
+            </dl>
+            <Link to="/goals" className="inline-flex min-h-10 items-center gap-1 self-start text-label-md text-secondary hover:underline">
+              View savings goals
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        }
       />
     </div>
   );

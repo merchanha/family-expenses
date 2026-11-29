@@ -1,12 +1,13 @@
 import type { NotificationFilter } from '@tandem/shared';
 import { cn } from '@/lib/utils';
 
-/** PO #30: four server-side filters, no per-chip counts. */
+/** PO #30/#40: server-side filters, no per-chip counts. */
 export const NOTIFICATION_FILTERS: { value: NotificationFilter; label: string }[] = [
   { value: 'ALL', label: 'All' },
   { value: 'UNREAD', label: 'Unread' },
   { value: 'BUDGET_THRESHOLD', label: 'Budgets' },
   { value: 'SPENDING_INCREASE', label: 'Spending' },
+  { value: 'GOAL_MILESTONE', label: 'Goals' },
 ];
 
 interface NotificationFilterChipsProps {

@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Decimal from 'decimal.js';
-import { BUDGET_ALERT_THRESHOLDS, type BudgetAlertThreshold } from '@tandem/shared';
+import { BUDGET_ALERT_THRESHOLDS, GOAL_MILESTONES, type BudgetAlertThreshold } from '@tandem/shared';
 import { Clock } from '../../../common/clock';
 import { shiftMonth, todayInTimeZone } from '../../../common/period';
 import { resolveComparisonPeriods } from '../../financial-progress';
 import { budgetAlertKey, budgetAlertToCreate } from '../domain/budget-threshold-alert';
-import { budgetAlertCopy, spendingAlertCopy } from '../domain/notification-copy';
+import { goalMilestoneKey, goalMilestoneToCreate } from '../domain/goal-milestone-alert';
+import { budgetAlertCopy, goalMilestoneCopy, spendingAlertCopy } from '../domain/notification-copy';
 import { AlertFactsReader, NotificationRepository, type HouseholdAlertSettings } from '../domain/notification.repository';
 import {
   CATEGORY_SPENDING_INCREASE_RULE,
@@ -14,7 +15,7 @@ import {
   spendingTotalAlertKey,
   TOTAL_SPENDING_INCREASE_RULE,
 } from '../domain/spending-increase-alert';
-import { AlertEvaluator, type BudgetTouch, type ExpenseTouch } from './alert-evaluator';
+import { AlertEvaluator, type BudgetTouch, type ExpenseTouch, type GoalProgressTouch } from './alert-evaluator';
 
 interface CurrentMonth {
   settings: HouseholdAlertSettings;
@@ -27,7 +28,7 @@ const ZERO = new Decimal(0);
 const monthOfDate = (date: string) => ({ year: parseInt(date.slice(0, 4), 10), month: parseInt(date.slice(5, 7), 10) });
 
 /**
- * Synchronous, in-process alert generation (decisions #24–#26). Only the CURRENT month in the
+ * Synchronous, in-process alert generation (decisions #24–#26, #40). Only the CURRENT month in the
  * household timezone ever alerts (a previous-month expense write re-checks its spending baseline), always for the whole household (no partner filter). Every step is
  * isolated: a failure is logged with ids and the error class only, and never reaches the caller.
  */
@@ -72,6 +73,34 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
     for (const categoryId of categoryIds) {
       await this.safely('budget', householdId, () => this.evaluateBudget(householdId, categoryId, current));
     }
+  }
+
+  /** Decision #40: lifetime milestones, highest-only, archived goals never alert. */
+  async afterGoalProgress(householdId: string, goal: GoalProgressTouch): Promise<void> {
+    if (goal.archived) return;
+    await this.safely('goal', householdId, async () => {
+      const keys = GOAL_MILESTONES.map((m) => goalMilestoneKey(goal.goalId, m));
+      const existing = new Set(await this.notifications.existingDedupeKeys(householdId, keys));
+      const alreadySent = GOAL_MILESTONES.filter((m) => existing.has(goalMilestoneKey(goal.goalId, m)));
+      const milestone = goalMilestoneToCreate(new Decimal(goal.progressPercent), alreadySent);
+      if (milestone === null) return;
+      const { currency } = await this.facts.householdSettings(householdId);
+      const metadata = {
+        goalId: goal.goalId,
+        goalName: goal.goalName,
+        milestone,
+        progressPercent: goal.progressPercent,
+        currentAmount: goal.currentAmount,
+        targetAmount: goal.targetAmount,
+      };
+      await this.notifications.create({
+        householdId,
+        type: 'GOAL_MILESTONE',
+        metadata,
+        dedupeKey: goalMilestoneKey(goal.goalId, milestone),
+        ...goalMilestoneCopy({ ...metadata, currency }),
+      });
+    });
   }
 
   private async currentMonth(householdId: string): Promise<CurrentMonth> {

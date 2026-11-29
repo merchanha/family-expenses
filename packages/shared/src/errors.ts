@@ -36,6 +36,15 @@ export const ApiErrorCode = {
   /** Financial Progress cannot be anchored on a month after the current one (422). */
   FUTURE_PERIOD: 'FUTURE_PERIOD',
   NOTIFICATION_NOT_FOUND: 'NOTIFICATION_NOT_FOUND',
+  SAVINGS_GOAL_NOT_FOUND: 'SAVINGS_GOAL_NOT_FOUND',
+  CONTRIBUTION_NOT_FOUND: 'CONTRIBUTION_NOT_FOUND',
+  /** A goal with contributions cannot be deleted; archive it instead (409, #34). */
+  SAVINGS_GOAL_HAS_CONTRIBUTIONS: 'SAVINGS_GOAL_HAS_CONTRIBUTIONS',
+  /** Contributions of an archived goal are read-only (422, #35). */
+  SAVINGS_GOAL_ARCHIVED: 'SAVINGS_GOAL_ARCHIVED',
+  /** contributionDate after today in the household timezone (422, #35). */
+  CONTRIBUTION_DATE_IN_FUTURE: 'CONTRIBUTION_DATE_IN_FUTURE',
+  CONTRIBUTOR_NOT_MEMBER: 'CONTRIBUTOR_NOT_MEMBER',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',

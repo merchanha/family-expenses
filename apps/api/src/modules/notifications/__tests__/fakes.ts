@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import type { NotificationPreferences, NotificationType } from '@tandem/shared';
-import { AlertEvaluator, type BudgetTouch, type ExpenseTouch } from '../application/alert-evaluator';
+import { AlertEvaluator, type BudgetTouch, type ExpenseTouch, type GoalProgressTouch } from '../application/alert-evaluator';
 import {
   AlertFactsReader,
   NotificationPreferenceRepository,
@@ -10,15 +10,22 @@ import {
   type NewHouseholdNotification,
 } from '../domain/notification.repository';
 
-/** Records what transactions / budgets asked to evaluate. */
+/** Records what transactions / budgets / savings asked to evaluate. */
 export class RecordingAlertEvaluator extends AlertEvaluator {
   readonly expenses: { householdId: string; touched: ExpenseTouch[] }[] = [];
   readonly budgets: { householdId: string; touched: BudgetTouch[] }[] = [];
+  readonly goals: { householdId: string; goal: GoalProgressTouch }[] = [];
+  /** Set to make afterGoalProgress throw (callers must not depend on it succeeding). */
+  failGoals = false;
   async afterExpenseChanges(householdId: string, touched: readonly ExpenseTouch[]) {
     this.expenses.push({ householdId, touched: [...touched] });
   }
   async afterBudgetChanges(householdId: string, touched: readonly BudgetTouch[]) {
     this.budgets.push({ householdId, touched: [...touched] });
+  }
+  async afterGoalProgress(householdId: string, goal: GoalProgressTouch) {
+    if (this.failGoals) throw new Error('evaluator down');
+    this.goals.push({ householdId, goal: { ...goal } });
   }
 }
 

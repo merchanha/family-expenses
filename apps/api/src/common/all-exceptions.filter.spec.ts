@@ -2,7 +2,7 @@ import { BadRequestException, HttpException, NotFoundException, UnauthorizedExce
 import { ThrottlerException } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import type { ArgumentsHost } from '@nestjs/common';
-import { AllExceptionsFilter } from './all-exceptions.filter';
+import { AllExceptionsFilter, logDetail } from './all-exceptions.filter';
 import { BusinessRuleError, ConflictError, ForbiddenError, NotFoundError, UnauthenticatedError } from './domain-error';
 
 function run(exception: unknown) {
@@ -62,5 +62,22 @@ describe('AllExceptionsFilter', () => {
     expect(run(new ThrottlerException()).body).toMatchObject({ statusCode: 429, error: 'TOO_MANY_REQUESTS' });
     expect(run(new NotFoundException('Cannot GET /x')).body).toEqual({ statusCode: 404, message: 'Cannot GET /x', error: 'Not Found' });
     expect(run(new HttpException('teapot', 418)).body).toEqual({ statusCode: 418, message: 'teapot' });
+  });
+});
+
+describe('logDetail (FOR-99: no financial data in logs)', () => {
+  it('logs only class + code for Prisma errors, whose messages can echo query arguments', () => {
+    const known = new Prisma.PrismaClientKnownRequestError('Invalid `create()` { amount: "1234.50", description: "rent" }', {
+      code: 'P2003',
+      clientVersion: '5',
+    });
+    expect(logDetail(known)).toBe('PrismaClientKnownRequestError code=P2003');
+    const validation = new Prisma.PrismaClientValidationError('Argument amount: "999.99" is invalid', { clientVersion: '5' });
+    expect(logDetail(validation)).toBe('PrismaClientValidationError');
+  });
+
+  it('keeps the stack for other errors', () => {
+    expect(logDetail(new TypeError('boom'))).toMatch(/^TypeError: boom/);
+    expect(logDetail('weird')).toBe('weird');
   });
 });

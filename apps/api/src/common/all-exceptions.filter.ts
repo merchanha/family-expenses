@@ -17,6 +17,24 @@ const STATUS_BY_KIND: Record<DomainErrorKind, number> = {
  * Domain errors → 401/403/404/409/422; Prisma unique violation → 409; unknown → generic 500
  * (details logged server-side only — never stack traces or SQL to the client).
  */
+/**
+ * What a 5xx logs. Prisma messages can echo query arguments (amounts, descriptions, emails), so for
+ * Prisma errors only the class and code are logged (FOR-99, CLAUDE.md §7). Other errors keep the stack.
+ */
+export function logDetail(exception: unknown): string {
+  if (
+    exception instanceof Prisma.PrismaClientKnownRequestError ||
+    exception instanceof Prisma.PrismaClientValidationError ||
+    exception instanceof Prisma.PrismaClientUnknownRequestError ||
+    exception instanceof Prisma.PrismaClientRustPanicError ||
+    exception instanceof Prisma.PrismaClientInitializationError
+  ) {
+    const code = 'code' in exception && typeof exception.code === 'string' ? ` code=${exception.code}` : '';
+    return `${exception.constructor.name}${code}`;
+  }
+  return exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -27,7 +45,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = http.getRequest<Request>();
     const body = this.toBody(exception);
     if (body.statusCode >= 500) {
-      const detail = exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
+      const detail = logDetail(exception);
       this.logger.error(`${req.method} ${req.path} → ${body.statusCode}: ${detail}`);
     }
     res.status(body.statusCode).json(body);

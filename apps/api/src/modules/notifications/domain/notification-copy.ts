@@ -1,4 +1,4 @@
-import type { BudgetAlertThreshold, SpendingIncreaseScope } from '@tandem/shared';
+import type { BudgetAlertThreshold, GoalMilestone, SpendingIncreaseScope } from '@tandem/shared';
 
 /**
  * Server-rendered alert text, stored as a snapshot (decision #29). English words, es-AR money and
@@ -90,5 +90,25 @@ export function spendingAlertCopy(input: SpendingAlertCopyInput): NotificationCo
     description:
       `${formatAlertMoney(input.current, input.currency)} on ${formatDayRange(input.currentPeriod)} vs ` +
       `${formatAlertMoney(input.previous, input.currency)} on ${formatDayRange(input.previousPeriod)}.`,
+  };
+}
+
+export interface GoalMilestoneCopyInput {
+  goalName: string;
+  milestone: GoalMilestone;
+  /** Decimal strings. */
+  currentAmount: string;
+  targetAmount: string;
+  progressPercent: string;
+  currency: string;
+}
+
+/** Decision #40. */
+export function goalMilestoneCopy(input: GoalMilestoneCopyInput): NotificationCopy {
+  return {
+    title: input.milestone === 100 ? `${input.goalName} reached its target` : `${input.goalName} is ${input.milestone}% funded`,
+    description:
+      `${formatAlertMoney(input.currentAmount, input.currency)} of ${formatAlertMoney(input.targetAmount, input.currency)} ` +
+      `saved (${formatAlertPercent(input.progressPercent)}).`,
   };
 }

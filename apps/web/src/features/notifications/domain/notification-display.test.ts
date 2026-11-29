@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetAlert, spendingAlert } from '@/test/fixtures';
+import { budgetAlert, goalAlert, spendingAlert } from '@/test/fixtures';
 import {
   dayGroup,
   groupByDay,
@@ -23,6 +23,10 @@ describe('notificationLink', () => {
       '/progress?month=2026-10',
     );
   });
+
+  it('sends goal milestones to Savings Goals (#40)', () => {
+    expect(notificationLink(goalAlert())).toBe('/goals');
+  });
 });
 
 describe('notificationTone', () => {
@@ -37,6 +41,11 @@ describe('notificationTone', () => {
 
   it('keeps spending increases separate from budget overruns', () => {
     expect(notificationTone(spendingAlert())).toMatchObject({ tone: 'spending', label: 'Spending up' });
+  });
+
+  it('uses green for goal milestones, with the milestone in the tag', () => {
+    expect(notificationTone(goalAlert({}, { milestone: 25 }))).toMatchObject({ tone: 'positive', label: 'Goal 25%' });
+    expect(notificationTone(goalAlert({}, { milestone: 100 }))).toMatchObject({ tone: 'positive', label: 'Goal reached' });
   });
 });
 

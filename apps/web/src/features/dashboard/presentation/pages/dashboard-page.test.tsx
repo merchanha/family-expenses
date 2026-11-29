@@ -33,7 +33,14 @@ describe('DashboardPage', () => {
     expect(flat(income)).toContain('$ 500.000,00');
     expect(flat(screen.getByRole('region', { name: 'Total expenses' }))).toContain('$ 320.000,50');
     expect(flat(screen.getByRole('region', { name: 'Net Cash Flow Buffer' }))).toContain('$ 179.999,50');
-    expect(flat(screen.getByRole('region', { name: 'Savings rate' }))).toContain('36,00 %');
+    // Savings & Investing replaces the savings-rate card (#38): contributions, Available Balance, rate.
+    const savings = screen.getByRole('region', { name: 'Savings & Investing' });
+    expect(flat(savings)).toContain('$ 50.000,00');
+    expect(savings).toHaveTextContent('Saved to goals this month');
+    expect(flat(savings)).toMatch(/Available balance\s*\$ 129\.999,50/);
+    expect(flat(savings)).toMatch(/Savings rate\s*36,00 %/);
+    expect(within(savings).getByRole('link', { name: 'View savings goals' })).toHaveAttribute('href', '/goals');
+    expect(screen.queryByRole('region', { name: 'Savings rate' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Edit Supermarket' })).toBeInTheDocument();
 
     const now = currentMonth();
@@ -58,12 +65,25 @@ describe('DashboardPage', () => {
   it('shows "Not available" for a null savings rate and flags a negative buffer', async () => {
     api({
       'GET /api/summaries/period': () =>
-        jsonResponse(periodSummary({ income: '0.00', expenses: '100.00', netCashFlowBuffer: '-100.00', savingsRate: null })),
+        jsonResponse(
+          periodSummary({
+            income: '0.00',
+            expenses: '100.00',
+            netCashFlowBuffer: '-100.00',
+            savingsRate: null,
+            savingsContributions: '0.00',
+            availableBalance: '-100.00',
+          }),
+        ),
     });
     renderRoute('/dashboard');
-    const rate = await screen.findByRole('region', { name: 'Savings rate' });
-    expect(rate).toHaveTextContent('Not available');
-    expect(rate).not.toHaveTextContent('0%');
+    const savings = await screen.findByRole('region', { name: 'Savings & Investing' });
+    expect(flat(savings)).toMatch(/Savings rate\s*Not available/);
+    expect(savings).not.toHaveTextContent('0%');
+    // Empty month (#38): $ 0,00 + "No contributions this month"; a negative Available Balance is shown as-is.
+    expect(flat(savings)).toContain('$ 0,00');
+    expect(savings).toHaveTextContent('No contributions this month');
+    expect(flat(savings)).toMatch(/Available balance\s*-\$ 100,00/);
     const buffer = screen.getByRole('region', { name: 'Net Cash Flow Buffer' });
     expect(buffer).toHaveTextContent('Overspent');
     expect(flat(buffer)).toContain('-$ 100,00');

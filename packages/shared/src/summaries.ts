@@ -24,6 +24,13 @@ export const periodSummaryResponseSchema = z.object({
   netCashFlowBuffer: z.string(),
   /** (income − expenses) / income × 100, half-up 2 dp; null when income = 0 ("not available"). */
   savingsRate: z.string().nullable(),
+  /**
+   * Σ savings contributions with contributionDate in the period, all goals (archived included).
+   * With a partner, only contributions by the member in that slot (#37). Never part of `expenses`.
+   */
+  savingsContributions: z.string(),
+  /** income − expenses − savingsContributions (may be negative). */
+  availableBalance: z.string(),
   transactionCount: z.number().int(),
 });
 export type PeriodSummaryResponse = z.infer<typeof periodSummaryResponseSchema>;

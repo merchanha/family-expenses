@@ -1,6 +1,7 @@
 import type Decimal from 'decimal.js';
 import type {
   BudgetThresholdMetadata,
+  GoalMilestoneMetadata,
   NotificationPreferences,
   NotificationType,
   SpendingIncreaseMetadata,
@@ -8,7 +9,8 @@ import type {
 
 export type NewNotification =
   | { type: 'BUDGET_THRESHOLD'; metadata: BudgetThresholdMetadata }
-  | { type: 'SPENDING_INCREASE'; metadata: SpendingIncreaseMetadata };
+  | { type: 'SPENDING_INCREASE'; metadata: SpendingIncreaseMetadata }
+  | { type: 'GOAL_MILESTONE'; metadata: GoalMilestoneMetadata };
 
 /** Household-wide alert (userId null, decision #23) with its snapshot copy and dedupe key. */
 export type NewHouseholdNotification = NewNotification & {

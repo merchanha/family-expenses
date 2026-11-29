@@ -11,6 +11,9 @@ import type {
   CurrentUserResponse,
   HouseholdMember,
   Notification,
+  SavingsContribution,
+  SavingsGoal,
+  SavingsGoalListResponse,
 } from '@tandem/shared';
 
 const NOW = '2026-11-14T12:00:00.000Z';
@@ -115,6 +118,8 @@ export function periodSummary(overrides: Partial<PeriodSummaryResponse> = {}): P
     expenses: '320000.50',
     netCashFlowBuffer: '179999.50',
     savingsRate: '36.00',
+    savingsContributions: '50000.00',
+    availableBalance: '129999.50',
     transactionCount: 12,
     ...overrides,
   };
@@ -218,6 +223,7 @@ export function financialProgress(overrides: Partial<FinancialProgressResponse> 
 
 type BudgetAlert = Extract<Notification, { type: 'BUDGET_THRESHOLD' }>;
 type SpendingAlert = Extract<Notification, { type: 'SPENDING_INCREASE' }>;
+type GoalAlert = Extract<Notification, { type: 'GOAL_MILESTONE' }>;
 
 export function budgetAlert(overrides: Partial<BudgetAlert> = {}, metadata: Partial<BudgetAlert['metadata']> = {}): BudgetAlert {
   return {
@@ -266,5 +272,66 @@ export function spendingAlert(overrides: Partial<SpendingAlert> = {}, metadata: 
       previousTo: '2026-10-14',
       ...metadata,
     },
+  };
+}
+
+export function goalAlert(overrides: Partial<GoalAlert> = {}, metadata: Partial<GoalAlert['metadata']> = {}): GoalAlert {
+  return {
+    id: 'n4',
+    type: 'GOAL_MILESTONE',
+    title: 'Emergency fund is 50% funded',
+    description: '$ 500.000,00 of $ 1.000.000,00 saved (50,00%).',
+    isRead: false,
+    createdAt: NOW,
+    ...overrides,
+    metadata: {
+      goalId: 'g1',
+      goalName: 'Emergency fund',
+      milestone: 50,
+      progressPercent: '50.00',
+      currentAmount: '500000.00',
+      targetAmount: '1000000.00',
+      ...metadata,
+    },
+  };
+}
+
+export function savingsGoal(overrides: Partial<SavingsGoal> = {}): SavingsGoal {
+  return {
+    id: 'g1',
+    name: 'Emergency fund',
+    description: 'Six months of expenses',
+    targetAmount: '1000000.00',
+    currentAmount: '375000.00',
+    remainingAmount: '625000.00',
+    progressPercent: '37.50',
+    status: 'ACTIVE',
+    currency: 'ARS',
+    targetDate: '2027-07-31',
+    splitPartner1Percent: null,
+    contributedByPartner: { PARTNER_1: '250000.00', PARTNER_2: '125000.00' },
+    contributionCount: 3,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+export function savingsGoalList(items: SavingsGoal[] = [savingsGoal()], summary: Partial<SavingsGoalListResponse['summary']> = {}): SavingsGoalListResponse {
+  return {
+    items,
+    summary: { totalSaved: '375000.00', totalTarget: '1000000.00', progressPercent: '37.50', ...summary },
+  };
+}
+
+export function contribution(overrides: Partial<SavingsContribution> = {}): SavingsContribution {
+  return {
+    id: 'sc1',
+    amount: '125000.00',
+    contributionDate: '2026-11-10',
+    notes: 'November bonus',
+    contributor: { id: 'u1', displayName: 'Alex Morgan', partnerSlot: 'PARTNER_1' },
+    createdAt: NOW,
+    ...overrides,
   };
 }

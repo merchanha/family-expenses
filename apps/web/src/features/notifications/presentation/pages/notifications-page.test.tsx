@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Notification } from '@tandem/shared';
 import { tokenStorage } from '@/lib/auth/token-storage';
-import { budgetAlert, currentHousehold, sessionResponse, spendingAlert } from '@/test/fixtures';
+import { budgetAlert, currentHousehold, goalAlert, sessionResponse, spendingAlert } from '@/test/fixtures';
 import { jsonResponse, mockApi, renderRoute, requestBody, requestUrls } from '@/test/render';
 
 const LIST = 'GET /api/notifications';
@@ -30,7 +30,7 @@ function api(overrides: Parameters<typeof mockApi>[0] = {}, items: Notification[
     'GET /api/households/me': () => jsonResponse(currentHousehold()),
     [LIST]: () => jsonResponse({ items, nextCursor: null }),
     [COUNT]: () => jsonResponse({ count: 2 }),
-    'GET /api/notifications/preferences': () => jsonResponse({ budgetAlerts: true, spendingIncreaseAlerts: true }),
+    'GET /api/notifications/preferences': () => jsonResponse({ budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true }),
     'POST /api/notifications/read-all': () => jsonResponse({ updated: 2 }),
     'POST /api/notifications/n1/read': () => new Response(null, { status: 204 }),
     'POST /api/notifications/n3/read': () => new Response(null, { status: 204 }),
@@ -87,7 +87,7 @@ describe('Notifications page', () => {
   });
 
   it('says when a filter is empty because that alert type is turned off', async () => {
-    api({ 'GET /api/notifications/preferences': () => jsonResponse({ budgetAlerts: false, spendingIncreaseAlerts: true }) }, []);
+    api({ 'GET /api/notifications/preferences': () => jsonResponse({ budgetAlerts: false, spendingIncreaseAlerts: true, goalAlerts: true }) }, []);
     renderRoute('/notifications?filter=BUDGET_THRESHOLD');
     expect(await screen.findByText('Budget alerts are turned off')).toBeInTheDocument();
   });
@@ -110,6 +110,25 @@ describe('Notifications page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/progress'));
     expect(router.state.location.search).toBe('?month=2026-11');
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/read'))).toBe(false);
+  });
+
+  it('filters goal milestones with the Goals chip and opens Savings Goals', async () => {
+    const goal = goalAlert({ id: 'n4', createdAt: ago(60 * 1000), isRead: true });
+    const fetchMock = api({ 'GET /api/savings-goals': () => new Promise<Response>(() => {}) }, [goal]);
+    const { router } = renderRoute('/notifications');
+    await userEvent.click(await screen.findByRole('button', { name: 'Goals' }));
+    await waitFor(() => expect(requestUrls(fetchMock, LIST).at(-1)!.searchParams.get('filter')).toBe('GOAL_MILESTONE'));
+
+    const card = await screen.findByRole('button', { name: /Emergency fund is 50% funded/ });
+    expect(card).toHaveTextContent('Goal 50%');
+    await userEvent.click(card);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/goals'));
+  });
+
+  it('says when goal alerts are turned off', async () => {
+    api({ 'GET /api/notifications/preferences': () => jsonResponse({ budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: false }) }, []);
+    renderRoute('/notifications?filter=GOAL_MILESTONE');
+    expect(await screen.findByText('Goal milestone alerts are turned off')).toBeInTheDocument();
   });
 
   it('marks all as read and refreshes the badge', async () => {
@@ -167,10 +186,11 @@ describe('Notifications page', () => {
     const budgetSwitch = await within(dialog).findByRole('switch', { name: 'Budget alerts' });
     expect(budgetSwitch).toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Spending increase alerts' })).toBeChecked();
+    expect(within(dialog).getByRole('switch', { name: 'Goal milestone alerts' })).toBeChecked();
 
     await userEvent.click(budgetSwitch);
     await waitFor(() => expect(budgetSwitch).not.toBeChecked());
-    expect(requestBody(fetchMock, 'PUT /api/notifications/preferences')).toEqual({ budgetAlerts: false, spendingIncreaseAlerts: true });
+    expect(requestBody(fetchMock, 'PUT /api/notifications/preferences')).toEqual({ budgetAlerts: false, spendingIncreaseAlerts: true, goalAlerts: true });
     // Hiding a type changes my list and badge, so both refetch.
     await waitFor(() => expect(requestUrls(fetchMock, COUNT).length).toBeGreaterThan(1));
   });

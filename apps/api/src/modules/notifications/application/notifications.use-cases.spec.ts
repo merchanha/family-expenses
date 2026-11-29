@@ -62,16 +62,16 @@ describe('notifications use cases', () => {
     expect(await t.markAll.execute(ANA)).toBe(1);
     expect(await t.markAll.execute(ANA)).toBe(0);
     // Bruno hides spending alerts: only the budget one is marked.
-    await t.savePrefs.execute(BRUNO, { budgetAlerts: true, spendingIncreaseAlerts: false });
+    await t.savePrefs.execute(BRUNO, { budgetAlerts: true, spendingIncreaseAlerts: false, goalAlerts: true });
     expect(await t.markAll.execute(BRUNO)).toBe(1);
     expect(t.repo.reads.filter((r) => r.userId === 'bruno').map((r) => r.notificationId)).toEqual([t.ids.budgetA]);
   });
 
   it('preferences default to on, are per user and round-trip', async () => {
     const t = await setup();
-    expect(await t.getPrefs.execute(ANA)).toEqual({ budgetAlerts: true, spendingIncreaseAlerts: true });
-    await t.savePrefs.execute(ANA, { budgetAlerts: false, spendingIncreaseAlerts: true });
-    expect(await t.getPrefs.execute(ANA)).toEqual({ budgetAlerts: false, spendingIncreaseAlerts: true });
-    expect(await t.getPrefs.execute(BRUNO)).toEqual({ budgetAlerts: true, spendingIncreaseAlerts: true });
+    expect(await t.getPrefs.execute(ANA)).toEqual({ budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true });
+    await t.savePrefs.execute(ANA, { budgetAlerts: false, spendingIncreaseAlerts: true, goalAlerts: true });
+    expect(await t.getPrefs.execute(ANA)).toEqual({ budgetAlerts: false, spendingIncreaseAlerts: true, goalAlerts: true });
+    expect(await t.getPrefs.execute(BRUNO)).toEqual({ budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true });
   });
 });

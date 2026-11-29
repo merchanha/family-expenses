@@ -1,4 +1,4 @@
-import { Bell, PieChart, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Bell, PieChart, PiggyBank, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { Notification, NotificationType } from '@tandem/shared';
 import { notificationTone, relativeTime } from '@/features/notifications/domain/notification-display';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 const TYPE_ICON: Partial<Record<NotificationType, LucideIcon>> = {
   BUDGET_THRESHOLD: PieChart,
   SPENDING_INCREASE: TrendingUp,
+  GOAL_MILESTONE: PiggyBank,
 };
 
 interface NotificationCardProps {
