@@ -81,6 +81,8 @@ model Household {
   transactions   Transaction[]
   savingsGoals   SavingsGoal[]
   notifications  Notification[]
+  aiUsage        AiUsage[]
+  aiSummaries    AiMonthlySummary[]
 }
 
 model HouseholdMember {
@@ -301,4 +303,39 @@ model NotificationPreference {
   updatedAt              DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum AiUsageKind {
+  QUESTION
+  SUMMARY
+}
+
+/// Co-pilot calls per household per calendar day in the household timezone (#46). Counts only —
+/// never prompts, questions or answers.
+model AiUsage {
+  id          String      @id @default(cuid())
+  householdId String
+  day         DateTime    @db.Date
+  kind        AiUsageKind
+  count       Int         @default(0)
+  updatedAt   DateTime    @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, day, kind])
+}
+
+/// Cached monthly summary per household + month, generated on demand only (#48).
+model AiMonthlySummary {
+  id          String   @id @default(cuid())
+  householdId String
+  year        Int
+  month       Int
+  /// { narrative, highlights, suggestions } as parsed by aiSummaryContentSchema
+  content     Json
+  generatedAt DateTime
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, year, month])
 }

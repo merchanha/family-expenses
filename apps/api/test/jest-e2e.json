@@ -10,14 +10,28 @@
   ],
   "testRegex": ".*\\.e2e-spec\\.ts$",
   "transform": {
-    "^.+\\.ts$": "ts-jest"
+    "^.+\\.ts$": "ts-jest",
+    "^.+\\.js$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "allowJs": true
+        },
+        "isolatedModules": true
+      }
+    ]
   },
   "testEnvironment": "node",
   "moduleNameMapper": {
-    "^@prisma/client$": "<rootDir>/node_modules/@prisma/client/default.js"
+    "^@prisma/client$": "<rootDir>/node_modules/@prisma/client/default.js",
+    "^zod/v4/locales/en\\.js$": "<rootDir>/node_modules/zod/v4/locales/en.cjs"
   },
   "setupFiles": [
+    "<rootDir>/test/web-globals.js",
     "<rootDir>/test/e2e-env.js",
     "<rootDir>/test/load-env.js"
+  ],
+  "transformIgnorePatterns": [
+    "/node_modules/(?!(\\.pnpm/)?(ai|@ai-sdk|@workflow|eventsource-parser)[@/+])"
   ]
 }

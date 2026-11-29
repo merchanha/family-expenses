@@ -17,6 +17,7 @@ import { BudgetsModule } from './modules/budgets/budgets.module';
 import { FinancialProgressModule } from './modules/financial-progress/financial-progress.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SavingsModule } from './modules/savings';
+import { AiInsightsModule } from './modules/ai-insights';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { SavingsModule } from './modules/savings';
     FinancialProgressModule,
     NotificationsModule,
     SavingsModule,
+    AiInsightsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

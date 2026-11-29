@@ -1,4 +1,4 @@
-import { dateOnlyToDate, dateToDateOnly, datesBetween, explicitPeriod, monthPeriod, periodOrCurrentMonth, shiftMonth, todayInTimeZone } from './period';
+import { dateOnlyToDate, dateToDateOnly, datesBetween, explicitPeriod, monthPeriod, nextMidnightInTimeZone, periodOrCurrentMonth, shiftMonth, startOfDayInTimeZone, todayInTimeZone } from './period';
 
 const BA = 'America/Argentina/Buenos_Aires'; // UTC−3
 
@@ -42,5 +42,23 @@ describe('period helpers', () => {
     expect(datesBetween('2026-11-01', '2026-11-01')).toEqual(['2026-11-01']);
     expect(datesBetween('2026-11-02', '2026-11-01')).toEqual([]);
     expect(datesBetween('2026-11-01', '2026-11-30')).toHaveLength(30);
+  });
+
+  it('nextMidnightInTimeZone: next local midnight as a UTC instant (Buenos Aires = UTC−3, no DST)', () => {
+    const tz = 'America/Argentina/Buenos_Aires';
+    expect(nextMidnightInTimeZone(new Date('2026-11-29T12:00:00Z'), tz).toISOString()).toBe('2026-11-30T03:00:00.000Z');
+    // 01:30 UTC on the 30th is still the 29th in Buenos Aires.
+    expect(nextMidnightInTimeZone(new Date('2026-11-30T01:30:00Z'), tz).toISOString()).toBe('2026-11-30T03:00:00.000Z');
+    expect(nextMidnightInTimeZone(new Date('2026-11-30T03:00:00Z'), tz).toISOString()).toBe('2026-12-01T03:00:00.000Z');
+    expect(nextMidnightInTimeZone(new Date('2026-12-31T20:00:00Z'), tz).toISOString()).toBe('2027-01-01T03:00:00.000Z');
+  });
+
+  it('startOfDayInTimeZone handles DST and positive offsets', () => {
+    // New York: EST (−5) on 2026-11-02, EDT (−4) on 2026-03-09 (DST began 2026-03-08).
+    expect(startOfDayInTimeZone('2026-11-02', 'America/New_York').toISOString()).toBe('2026-11-02T05:00:00.000Z');
+    expect(startOfDayInTimeZone('2026-03-09', 'America/New_York').toISOString()).toBe('2026-03-09T04:00:00.000Z');
+    expect(startOfDayInTimeZone('2026-03-08', 'America/New_York').toISOString()).toBe('2026-03-08T05:00:00.000Z');
+    expect(startOfDayInTimeZone('2026-11-30', 'Asia/Tokyo').toISOString()).toBe('2026-11-29T15:00:00.000Z');
+    expect(startOfDayInTimeZone('2026-11-30', 'UTC').toISOString()).toBe('2026-11-30T00:00:00.000Z');
   });
 });

@@ -45,6 +45,16 @@ export const ApiErrorCode = {
   /** contributionDate after today in the household timezone (422, #35). */
   CONTRIBUTION_DATE_IN_FUTURE: 'CONTRIBUTION_DATE_IN_FUTURE',
   CONTRIBUTOR_NOT_MEMBER: 'CONTRIBUTOR_NOT_MEMBER',
+  /** The household's daily Co-pilot allowance is used up (429, body has `resetsAt`, #46). */
+  AI_LIMIT_REACHED: 'AI_LIMIT_REACHED',
+  /** No usable AI provider, or the provider failed / timed out (503, #55). */
+  AI_UNAVAILABLE: 'AI_UNAVAILABLE',
+  /** The provider's summary was invalid or cited unverifiable figures (502, #48, #51). */
+  AI_INVALID_OUTPUT: 'AI_INVALID_OUTPUT',
+  /** A month with no transactions has nothing to summarize (422, #48). */
+  AI_NOTHING_TO_SUMMARIZE: 'AI_NOTHING_TO_SUMMARIZE',
+  /** The provider declined to summarize this month (502, counted, #46). */
+  AI_REFUSED: 'AI_REFUSED',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
