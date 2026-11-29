@@ -10,3 +10,12 @@ export function paidByPartnerWhere(householdId: string, partner: PartnerSlot | u
   if (!partner) return {};
   return { paidBy: { memberships: { some: { householdId, partnerSlot: partner } } } };
 }
+
+/**
+ * Contribution equivalent of "paid by" (decision #37): contributions by the member in that slot of
+ * this household. There is no Shared bucket — every contribution has a contributor.
+ */
+export function contributorPartnerWhere(householdId: string, partner: PartnerSlot | undefined): Prisma.SavingsContributionWhereInput {
+  if (!partner) return {};
+  return { user: { memberships: { some: { householdId, partnerSlot: partner } } } };
+}

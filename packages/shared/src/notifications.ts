@@ -13,6 +13,11 @@ export const BUDGET_ALERT_THRESHOLDS = [80, 90, 100] as const;
 export type BudgetAlertThreshold = (typeof BUDGET_ALERT_THRESHOLDS)[number];
 export const budgetAlertThresholdSchema = z.union([z.literal(80), z.literal(90), z.literal(100)]);
 
+/** Goal milestones (#40), on the same half-up 2-dp progressPercent as the goal response. */
+export const GOAL_MILESTONES = [25, 50, 75, 100] as const;
+export type GoalMilestone = (typeof GOAL_MILESTONES)[number];
+export const goalMilestoneSchema = z.union([z.literal(25), z.literal(50), z.literal(75), z.literal(100)]);
+
 export const SpendingIncreaseScope = { CATEGORY: 'CATEGORY', TOTAL: 'TOTAL' } as const;
 export type SpendingIncreaseScope = (typeof SpendingIncreaseScope)[keyof typeof SpendingIncreaseScope];
 export const spendingIncreaseScopeSchema = z.enum(['CATEGORY', 'TOTAL']);
@@ -23,9 +28,10 @@ export const NotificationFilter = {
   UNREAD: 'UNREAD',
   BUDGET_THRESHOLD: 'BUDGET_THRESHOLD',
   SPENDING_INCREASE: 'SPENDING_INCREASE',
+  GOAL_MILESTONE: 'GOAL_MILESTONE',
 } as const;
 export type NotificationFilter = (typeof NotificationFilter)[keyof typeof NotificationFilter];
-export const notificationFilterSchema = z.enum(['ALL', 'UNREAD', 'BUDGET_THRESHOLD', 'SPENDING_INCREASE']);
+export const notificationFilterSchema = z.enum(['ALL', 'UNREAD', 'BUDGET_THRESHOLD', 'SPENDING_INCREASE', 'GOAL_MILESTONE']);
 
 // ---- Metadata (typed per type; money and % are decimal strings) ----
 
@@ -61,6 +67,18 @@ export const spendingIncreaseMetadataSchema = z.object({
 });
 export type SpendingIncreaseMetadata = z.infer<typeof spendingIncreaseMetadataSchema>;
 
+/** Deep link: /goals (#40). Money and % at alert time. */
+export const goalMilestoneMetadataSchema = z.object({
+  goalId: z.string(),
+  goalName: z.string(),
+  milestone: goalMilestoneSchema,
+  /** Rounded 2-dp progress, e.g. "76.40" (may exceed 100). */
+  progressPercent: z.string(),
+  currentAmount: z.string(),
+  targetAmount: z.string(),
+});
+export type GoalMilestoneMetadata = z.infer<typeof goalMilestoneMetadataSchema>;
+
 // ---- Responses ----
 
 const notificationBase = {
@@ -75,10 +93,11 @@ const notificationBase = {
 export const notificationSchema = z.discriminatedUnion('type', [
   z.object({ ...notificationBase, type: z.literal('BUDGET_THRESHOLD'), metadata: budgetThresholdMetadataSchema }),
   z.object({ ...notificationBase, type: z.literal('SPENDING_INCREASE'), metadata: spendingIncreaseMetadataSchema }),
-  // Not generated in P4 (#31); kept so the contract doesn't break when they appear.
+  z.object({ ...notificationBase, type: z.literal('GOAL_MILESTONE'), metadata: goalMilestoneMetadataSchema }),
+  // Not generated yet (#31); kept so the contract doesn't break when they appear.
   z.object({
     ...notificationBase,
-    type: z.enum(['GOAL_MILESTONE', 'PARTNER_ACTIVITY', 'SYSTEM']),
+    type: z.enum(['PARTNER_ACTIVITY', 'SYSTEM']),
     metadata: z.record(z.unknown()).nullable(),
   }),
 ]);
@@ -114,12 +133,14 @@ export const markAllNotificationsReadResponseSchema = z.object({ updated: z.numb
 export type MarkAllNotificationsReadResponse = z.infer<typeof markAllNotificationsReadResponseSchema>;
 
 /**
- * GET / PUT /notifications/preferences (#27) — per user, both default true. "Off" hides that type
- * from the caller's list, filters and unread count; it never stops creation. PUT takes both fields.
+ * GET / PUT /notifications/preferences (#27, #40) — per user, all default true. "Off" hides that type
+ * from the caller's list, filters and unread count; it never stops creation. PUT takes all three fields.
  */
 export const notificationPreferencesSchema = z.object({
   budgetAlerts: z.boolean(),
   spendingIncreaseAlerts: z.boolean(),
+  /** GOAL_MILESTONE (#40). */
+  goalAlerts: z.boolean(),
 });
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 export const updateNotificationPreferencesSchema = notificationPreferencesSchema.strict();

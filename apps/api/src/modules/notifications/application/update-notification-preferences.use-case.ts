@@ -12,6 +12,7 @@ export class UpdateNotificationPreferencesUseCase {
     return this.preferences.save(ctx.userId, {
       budgetAlerts: input.budgetAlerts,
       spendingIncreaseAlerts: input.spendingIncreaseAlerts,
+      goalAlerts: input.goalAlerts,
     });
   }
 }

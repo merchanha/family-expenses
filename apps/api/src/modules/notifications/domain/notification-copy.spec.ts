@@ -1,4 +1,4 @@
-import { budgetAlertCopy, formatAlertMoney, formatAlertPercent, formatDayRange, formatMonthYear, spendingAlertCopy } from './notification-copy';
+import { budgetAlertCopy, goalMilestoneCopy, formatAlertMoney, formatAlertPercent, formatDayRange, formatMonthYear, spendingAlertCopy } from './notification-copy';
 
 /** es-AR puts a non-breaking space after "$"; compare on normal spaces for readability. */
 const plain = (s: string) => s.replace(/ /g, ' ');
@@ -52,5 +52,19 @@ describe('spendingAlertCopy', () => {
   it('total template', () => {
     const c = spendingAlertCopy({ ...base, scope: 'TOTAL', categoryName: null });
     expect(c.title).toBe('Household spending is up 35,00% vs last month');
+  });
+});
+
+describe('goalMilestoneCopy (#40)', () => {
+  const base = { goalName: 'Vacation', currentAmount: '76400.00', targetAmount: '100000.00', progressPercent: '76.40', currency: 'ARS' };
+  it('25/50/75 template', () => {
+    const c = goalMilestoneCopy({ ...base, milestone: 75 });
+    expect(c.title).toBe('Vacation is 75% funded');
+    expect(plain(c.description)).toBe('$ 76.400,00 of $ 100.000,00 saved (76,40%).');
+  });
+  it('100 template', () => {
+    const c = goalMilestoneCopy({ ...base, milestone: 100, currentAmount: '120000.00', progressPercent: '120.00' });
+    expect(c.title).toBe('Vacation reached its target');
+    expect(plain(c.description)).toBe('$ 120.000,00 of $ 100.000,00 saved (120,00%).');
   });
 });

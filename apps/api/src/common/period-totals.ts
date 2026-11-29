@@ -18,3 +18,11 @@ export function calculatePeriodTotals(income: Decimal, expenses: Decimal): Perio
   const savingsRate = income.isZero() ? null : roundPercent(netCashFlowBuffer.div(income).times(100));
   return { income, expenses, netCashFlowBuffer, savingsRate };
 }
+
+/**
+ * Available Balance (after savings) = income − expenses − savings contributions (BUSINESS_RULES §4,
+ * decision #37). May be negative. Contributions never enter `expenses` or the savings rate.
+ */
+export function calculateAvailableBalance(totals: PeriodTotals, savingsContributions: Decimal): Decimal {
+  return totals.netCashFlowBuffer.minus(savingsContributions);
+}

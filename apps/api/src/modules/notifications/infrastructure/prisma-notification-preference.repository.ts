@@ -3,7 +3,7 @@ import type { NotificationPreferences } from '@tandem/shared';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { NotificationPreferenceRepository } from '../domain/notification.repository';
 
-const select = { budgetAlerts: true, spendingIncreaseAlerts: true } as const;
+const select = { budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true } as const;
 
 @Injectable()
 export class PrismaNotificationPreferenceRepository extends NotificationPreferenceRepository {

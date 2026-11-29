@@ -234,19 +234,23 @@ describe('Notifications (e2e)', () => {
       expect((await get(ana, '/notifications?cursor=garbage').expect(400)).body.error).toBe('INVALID_CURSOR');
       await get(ana, '/notifications?limit=51').expect(400);
       await get(ana, '/notifications?filter=PARTNER_ACTIVITY').expect(400);
+      await get(ana, '/notifications?filter=GOAL_MILESTONE').expect(200);
     });
 
     it('preferences: per user, default on; "off" hides that type from my list, filter and count only', async () => {
       expect(notificationPreferencesSchema.parse((await get(ana, '/notifications/preferences').expect(200)).body)).toEqual({
         budgetAlerts: true,
         spendingIncreaseAlerts: true,
+        goalAlerts: true,
       });
       const put = (u: TestUser, body: object) => request(ctx.http).put('/api/notifications/preferences').set(bearer(u.accessToken)).send(body);
       await put(ana, { budgetAlerts: false }).expect(400);
+      await put(ana, { budgetAlerts: false, spendingIncreaseAlerts: true }).expect(400); // goalAlerts required (#40)
       await put(ana, { budgetAlerts: 'no', spendingIncreaseAlerts: true }).expect(400);
-      expect((await put(ana, { budgetAlerts: false, spendingIncreaseAlerts: true }).expect(200)).body).toEqual({
+      expect((await put(ana, { budgetAlerts: false, spendingIncreaseAlerts: true, goalAlerts: true }).expect(200)).body).toEqual({
         budgetAlerts: false,
         spendingIncreaseAlerts: true,
+        goalAlerts: true,
       });
 
       const mine = await list(ana);
@@ -261,15 +265,15 @@ describe('Notifications (e2e)', () => {
       await putBudget(ana, 'other', '1.00');
       expect(await keysOf(ana)).toContain(`budget:${cat.other}:2027-03:100`);
       expect((await list(ana, '?filter=BUDGET_THRESHOLD')).length).toBe(0);
-      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: true }).expect(200);
+      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true }).expect(200);
       expect((await list(ana, '?filter=BUDGET_THRESHOLD'))[0].metadata).toMatchObject({ categoryId: cat.other });
     });
 
     it('mark-all-read skips types I hide', async () => {
       const put = (u: TestUser, body: object) => request(ctx.http).put('/api/notifications/preferences').set(bearer(u.accessToken)).send(body);
-      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: false }).expect(200);
+      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: false, goalAlerts: true }).expect(200);
       await post(ana, '/notifications/read-all').expect(200);
-      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: true }).expect(200);
+      await put(ana, { budgetAlerts: true, spendingIncreaseAlerts: true, goalAlerts: true }).expect(200);
       const unreadItems = await list(ana, '?filter=UNREAD');
       expect(unreadItems.length).toBeGreaterThan(0);
       expect(unreadItems.every((n) => n.type === 'SPENDING_INCREASE')).toBe(true);

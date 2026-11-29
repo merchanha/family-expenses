@@ -223,3 +223,62 @@ describe('NotificationAlertEvaluator — failures never escape (#26)', () => {
     await expect(t.evaluator.afterBudgetChanges(HH, [{ categoryId: 'groceries', year: 2026, month: 11 }])).resolves.toBeUndefined();
   });
 });
+
+describe('NotificationAlertEvaluator — goal milestones (#40)', () => {
+  const goal = (progressPercent: string, extra: Partial<{ archived: boolean; currentAmount: string }> = {}) => ({
+    goalId: 'g1',
+    goalName: 'Vacation',
+    archived: false,
+    currentAmount: '0.00',
+    targetAmount: '1000.00',
+    progressPercent,
+    ...extra,
+  });
+
+  it('creates the highest reached milestone once, household-wide, with typed metadata and copy', async () => {
+    const t = setup();
+    await t.evaluator.afterGoalProgress(HH, goal('10.00'));
+    expect(t.repo.rows).toHaveLength(0);
+    await t.evaluator.afterGoalProgress(HH, goal('80.00', { currentAmount: '800.00' }));
+    expect(t.keys()).toEqual(['goal:g1:75']);
+    expect(t.repo.rows[0]).toMatchObject({
+      type: 'GOAL_MILESTONE',
+      userId: null,
+      title: 'Vacation is 75% funded',
+      metadata: { goalId: 'g1', goalName: 'Vacation', milestone: 75, progressPercent: '80.00', currentAmount: '800.00', targetAmount: '1000.00' },
+    });
+    await t.evaluator.afterGoalProgress(HH, goal('80.00', { currentAmount: '800.00' }));
+    expect(t.repo.rows).toHaveLength(1);
+  });
+
+  it('never re-fires after dropping below and climbing back; 100 fires once', async () => {
+    const t = setup();
+    await t.evaluator.afterGoalProgress(HH, goal('55.00'));
+    await t.evaluator.afterGoalProgress(HH, goal('20.00'));
+    await t.evaluator.afterGoalProgress(HH, goal('60.00'));
+    expect(t.keys()).toEqual(['goal:g1:50']);
+    await t.evaluator.afterGoalProgress(HH, goal('130.00'));
+    await t.evaluator.afterGoalProgress(HH, goal('150.00'));
+    expect(t.keys()).toEqual(['goal:g1:50', 'goal:g1:100']);
+    expect(t.repo.rows[1].title).toBe('Vacation reached its target');
+  });
+
+  it('archived goals never alert; dedupe is per household', async () => {
+    const t = setup();
+    await t.evaluator.afterGoalProgress(HH, goal('100.00', { archived: true }));
+    expect(t.repo.rows).toHaveLength(0);
+    await t.evaluator.afterGoalProgress('hh_b', goal('30.00'));
+    await t.evaluator.afterGoalProgress(HH, goal('30.00'));
+    expect(t.repo.rows.map((r) => r.householdId)).toEqual(['hh_b', HH]);
+  });
+
+  it('swallows failures (never fails the contribution write)', async () => {
+    const t = setup();
+    t.repo.failCreate = true;
+    const spy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    await expect(t.evaluator.afterGoalProgress(HH, goal('50.00'))).resolves.toBeUndefined();
+    expect(spy.mock.calls[0][0]).toMatch(/step=goal householdId=hh_a error=Error/);
+    expect(spy.mock.calls[0][0]).not.toMatch(/Vacation|1000/);
+    spy.mockRestore();
+  });
+});

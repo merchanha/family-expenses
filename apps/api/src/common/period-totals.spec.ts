@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { calculatePeriodTotals, roundPercent } from './period-totals';
+import { calculateAvailableBalance, calculatePeriodTotals, roundPercent } from './period-totals';
 
 const d = (v: string) => new Decimal(v);
 
@@ -45,5 +45,27 @@ describe('calculatePeriodTotals', () => {
     expect(calculatePeriodTotals(d('500'), d('600')).savingsRate?.toFixed(2)).toBe('-20.00');
     // Partner with expenses only → no income → not available.
     expect(calculatePeriodTotals(d('0'), d('100')).savingsRate).toBeNull();
+  });
+});
+
+describe('calculateAvailableBalance (#37)', () => {
+  it('is income − expenses − contributions and leaves the other figures alone', () => {
+    const totals = calculatePeriodTotals(d('1000.00'), d('600.00'));
+    expect(calculateAvailableBalance(totals, d('150.50')).toFixed(2)).toBe('249.50');
+    expect(totals.netCashFlowBuffer.toFixed(2)).toBe('400.00');
+    expect(totals.expenses.toFixed(2)).toBe('600.00');
+    expect(totals.savingsRate?.toFixed(2)).toBe('40.00');
+  });
+
+  it('may be negative and equals the buffer with no contributions', () => {
+    const totals = calculatePeriodTotals(d('100.00'), d('90.00'));
+    expect(calculateAvailableBalance(totals, d('25.00')).toFixed(2)).toBe('-15.00');
+    expect(calculateAvailableBalance(totals, d('0')).toFixed(2)).toBe('10.00');
+  });
+
+  it('works with income = 0 (savings rate stays null) and on cents without drift', () => {
+    const totals = calculatePeriodTotals(d('0'), d('0'));
+    expect(totals.savingsRate).toBeNull();
+    expect(calculateAvailableBalance(totals, d('0.1').plus(d('0.2'))).toFixed(2)).toBe('-0.30');
   });
 });

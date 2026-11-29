@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import { CredentialThrottle } from '../../../common/throttle';
 import {
   acceptInviteSchema,
   z,
@@ -37,7 +38,7 @@ export class InvitesController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @CredentialThrottle()
   @Get(':token')
   preview(@Param('token', new ZodValidationPipe(tokenParamSchema)) token: string): Promise<InvitePreviewResponse> {
     return this.previewInvite.execute(token);

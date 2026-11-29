@@ -45,6 +45,8 @@ describe('Period summary (e2e)', () => {
       expenses: '350.30',
       netCashFlowBuffer: '650.00',
       savingsRate: '64.98', // 650 / 1000.30 × 100 = 64.9805…
+      savingsContributions: '0.00',
+      availableBalance: '650.00',
       transactionCount: 5,
     });
   });
