@@ -22,7 +22,7 @@ import { NotificationFilterChips } from '@/features/notifications/presentation/c
 const EMPTY: Record<NotificationFilter, { title: string; description: string }> = {
   ALL: {
     title: 'No notifications yet',
-    description: 'Budget and spending alerts for your Shared Space will show up here.',
+    description: 'Budget, spending and goal alerts for your Shared Space will show up here.',
   },
   UNREAD: { title: "You're all caught up", description: 'There are no unread notifications.' },
   BUDGET_THRESHOLD: {
@@ -33,12 +33,17 @@ const EMPTY: Record<NotificationFilter, { title: string; description: string }> 
     title: 'No spending alerts',
     description: 'You get one when spending is up significantly compared with the same days last month.',
   },
+  GOAL_MILESTONE: {
+    title: 'No goal milestones',
+    description: 'You get one when a savings goal reaches 25%, 50%, 75% or 100% of its target.',
+  },
 };
 
 /** The preference that hides a filter's alerts, if any (PO #27). */
 const FILTER_PREFERENCE: Partial<Record<NotificationFilter, { key: keyof NotificationPreferences; label: string }>> = {
   BUDGET_THRESHOLD: { key: 'budgetAlerts', label: 'Budget alerts' },
   SPENDING_INCREASE: { key: 'spendingIncreaseAlerts', label: 'Spending increase alerts' },
+  GOAL_MILESTONE: { key: 'goalAlerts', label: 'Goal milestone alerts' },
 };
 
 function ListSkeleton() {

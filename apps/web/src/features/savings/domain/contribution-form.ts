@@ -1,0 +1,37 @@
+import { GOAL_TEXT_MAX, isoDateSchema, positiveMoneyStringSchema, z, type CreateContributionInput, type SavingsContribution } from '@tandem/shared';
+import { normalizeMoneyInput } from '@/lib/money';
+
+/**
+ * Add/Edit contribution form (#35/#42). The date is required in the form (default today) and may
+ * not be after today in the household timezone; the API enforces the same rule (422).
+ * `today` is a `YYYY-MM-DD` string, so the comparison is a plain calendar-date string compare.
+ */
+export function contributionFormSchema(today: string) {
+  return z
+    .object({
+      amount: z.string().trim().min(1, 'Amount is required').transform(normalizeMoneyInput).pipe(positiveMoneyStringSchema),
+      contributionDate: isoDateSchema.refine((d) => d <= today, "The date can't be in the future"),
+      contributorId: z.string().min(1, 'Choose who contributed'),
+      notes: z.string().trim().max(GOAL_TEXT_MAX, `Use at most ${GOAL_TEXT_MAX} characters`),
+    })
+    .transform(
+      (v): Required<CreateContributionInput> => ({
+        amount: v.amount,
+        contributionDate: v.contributionDate,
+        contributorId: v.contributorId,
+        notes: v.notes || null,
+      }),
+    );
+}
+
+export type ContributionFormValues = z.input<ReturnType<typeof contributionFormSchema>>;
+export type ContributionFormOutput = z.output<ReturnType<typeof contributionFormSchema>>;
+
+export function contributionFormDefaults(contribution: SavingsContribution | null, today: string, myUserId: string): ContributionFormValues {
+  return {
+    amount: contribution?.amount ?? '',
+    contributionDate: contribution?.contributionDate ?? today,
+    contributorId: contribution?.contributor.id ?? myUserId,
+    notes: contribution?.notes ?? '',
+  };
+}

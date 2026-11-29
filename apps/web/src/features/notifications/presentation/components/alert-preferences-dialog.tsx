@@ -20,6 +20,11 @@ const OPTIONS: { key: keyof NotificationPreferences; label: string; description:
     label: 'Spending increase alerts',
     description: 'When spending is up significantly compared with the same days last month.',
   },
+  {
+    key: 'goalAlerts',
+    label: 'Goal milestone alerts',
+    description: 'When a savings goal reaches 25%, 50%, 75% or 100% of its target.',
+  },
 ];
 
 function PreferenceSwitch({
@@ -76,6 +81,7 @@ export function AlertPreferencesDialog({ open, onOpenChange }: AlertPreferencesD
         </DialogHeader>
         {preferences.isPending && (
           <div className="flex flex-col gap-space-sm" aria-label="Loading alert preferences">
+            <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </div>

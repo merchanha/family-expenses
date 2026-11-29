@@ -6,7 +6,7 @@ import { toMonthParam } from '@/lib/month';
  * formatted from the server and are shown as-is; nothing here touches money.
  */
 
-export type NotificationTone = 'warning' | 'negative' | 'spending' | 'neutral';
+export type NotificationTone = 'warning' | 'negative' | 'spending' | 'positive' | 'neutral';
 
 export interface NotificationToneDisplay {
   tone: NotificationTone;
@@ -26,10 +26,14 @@ const TONES: Record<NotificationTone, Omit<NotificationToneDisplay, 'label'>> = 
     icon: 'bg-secondary-fixed text-on-secondary-fixed',
     tag: 'bg-secondary-fixed text-on-secondary-fixed',
   },
+  positive: { tone: 'positive', icon: 'bg-positive-container text-positive-text', tag: 'bg-positive-container text-positive-text' },
   neutral: { tone: 'neutral', icon: 'bg-surface-container text-on-surface-variant', tag: 'bg-surface-container text-on-surface-variant' },
 };
 
-/** Budget 80/90 → amber, 100 → rose (P3 status colors); spending increases keep their own tone (CLAUDE.md §13). */
+/**
+ * Budget 80/90 → amber, 100 → rose (P3 status colors); spending increases keep their own tone
+ * (CLAUDE.md §13); goal milestones are green (#40).
+ */
 export function notificationTone(n: Notification): NotificationToneDisplay {
   switch (n.type) {
     case 'BUDGET_THRESHOLD': {
@@ -40,6 +44,10 @@ export function notificationTone(n: Notification): NotificationToneDisplay {
     }
     case 'SPENDING_INCREASE':
       return { ...TONES.spending, label: 'Spending up' };
+    case 'GOAL_MILESTONE': {
+      const { milestone } = n.metadata;
+      return { ...TONES.positive, label: milestone === 100 ? 'Goal reached' : `Goal ${milestone}%` };
+    }
     default:
       return { ...TONES.neutral, label: 'Update' };
   }
@@ -47,7 +55,7 @@ export function notificationTone(n: Notification): NotificationToneDisplay {
 
 /**
  * Where a card leads (PO #30): budget alerts → that month's envelopes, spending increases →
- * that month's Financial Progress. Deactivated categories still open the month; no error.
+ * that month's Financial Progress, goal milestones → /goals (#40). Deactivated categories still open the month; no error.
  */
 export function notificationLink(n: Notification): string | null {
   switch (n.type) {
@@ -55,6 +63,8 @@ export function notificationLink(n: Notification): string | null {
       return `/categories?month=${toMonthParam(n.metadata)}`;
     case 'SPENDING_INCREASE':
       return `/progress?month=${toMonthParam(n.metadata)}`;
+    case 'GOAL_MILESTONE':
+      return '/goals';
     default:
       return null;
   }
