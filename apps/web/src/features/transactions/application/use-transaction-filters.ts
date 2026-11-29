@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { transactionTypeSchema, type TransactionType } from '@tandem/shared';
 import { usePartnerFilter } from '@/features/households';
@@ -31,16 +32,24 @@ export function useTransactionFilters(): TransactionFilterState {
   const type = parsedType.success ? parsedType.data : null;
   const categoryId = params.get('category') || null;
 
+  // React Router's functional setter receives the params of the *render* it was created in, so two
+  // updates before a re-render (e.g. the debounced search committing, then a type click) would make
+  // the second drop the first. Build every update on the latest params instead, including updates
+  // made since that render.
+  const latestParams = useRef(params);
+  latestParams.current = params;
+  const update = (mutate: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(latestParams.current);
+    mutate(next);
+    latestParams.current = next;
+    setParams(next, { replace: true });
+  };
+
   const set = (key: (typeof PAGE_KEYS)[number], value: string | null) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
+    update((next) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
 
   return {
     filters: {
@@ -56,28 +65,17 @@ export function useTransactionFilters(): TransactionFilterState {
     categoryId,
     hasPageFilters: !!(q.trim() || type || categoryId),
     setQ: (value) => set('q', value),
-    setType: (value) => {
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) next.set('type', value);
-          else next.delete('type');
-          // A category only matches one type; drop it when switching.
-          next.delete('category');
-          return next;
-        },
-        { replace: true },
-      );
-    },
+    setType: (value) =>
+      update((next) => {
+        if (value) next.set('type', value);
+        else next.delete('type');
+        // A category only matches one type; drop it when switching.
+        next.delete('category');
+      }),
     setCategoryId: (value) => set('category', value),
     clear: () =>
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          for (const key of PAGE_KEYS) next.delete(key);
-          return next;
-        },
-        { replace: true },
-      ),
+      update((next) => {
+        for (const key of PAGE_KEYS) next.delete(key);
+      }),
   };
 }
