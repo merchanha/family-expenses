@@ -4,7 +4,6 @@ import { AppLayout } from '@/components/layout/app-layout';
 import { PublicLayout } from '@/components/layout/public-layout';
 import { CreateAccountPage, PublicOnly, RequireAuth, RequireNoHousehold, ResetPasswordPage, SignInPage } from '@/features/auth';
 import { NotFoundPage } from '@/pages/not-found-page';
-import { PlaceholderPage } from '@/pages/placeholder-page';
 
 /**
  * Route-level code splitting (FOR-106): each feature page is its own chunk. The app shell and
@@ -33,6 +32,7 @@ const NotificationsPage = lazyPage(
   () => import('@/features/notifications/presentation/pages/notifications-page'),
   'NotificationsPage',
 );
+const AiInsightsPage = lazyPage(() => import('@/features/ai-insights/presentation/pages/ai-insights-page'), 'AiInsightsPage');
 const SettingsPage = lazyPage(() => import('@/features/households/presentation/pages/settings-page'), 'SettingsPage');
 const OnboardingPage = lazyPage(() => import('@/features/households/presentation/pages/onboarding-page'), 'OnboardingPage');
 const JoinHouseholdPage = lazyPage(
@@ -74,7 +74,7 @@ export const routes: RouteObject[] = [
           { path: '/categories', element: <CategoriesBudgetsPage /> },
           { path: '/progress', element: <FinancialProgressPage /> },
           { path: '/goals', element: <SavingsGoalsPage /> },
-          { path: '/insights', element: <PlaceholderPage title="AI Insights" milestone="P6" /> },
+          { path: '/insights', element: <AiInsightsPage /> },
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
