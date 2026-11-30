@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api';
+import { setTestLanguage } from '@/test/i18n';
 import { networkErrorMessage } from '@/lib/form-errors';
 import { aiMonthlySummary } from '@/test/fixtures';
 import { toHistory } from '@/features/ai-insights/application/use-copilot-chat';
@@ -88,8 +89,11 @@ describe('toHistory (PO #49)', () => {
 describe('daily cap reset (PO #46)', () => {
   const usage = { questionsUsed: 20, questionsLimit: 20, summariesUsed: 0, summariesLimit: 3, resetsAt: '2026-11-30T03:00:00.000Z' };
 
-  it('formats the reset time in the household timezone', () => {
-    expect(resetTimeLabel(usage.resetsAt, 'America/Argentina/Buenos_Aires')).toBe('Resets at 00:00');
+  it('formats the reset time in the household timezone', async () => {
+    expect(resetTimeLabel(usage.resetsAt, 'America/Argentina/Buenos_Aires')).toBe('Resets at 12:00 AM');
+    // Spanish keeps the 24-hour clock (PO #64).
+    await setTestLanguage('es');
+    expect(resetTimeLabel(usage.resetsAt, 'America/Argentina/Buenos_Aires')).toBe('Se renueva a las 00:00');
   });
 
   it('re-checks status at the reset only while a cap is reached', () => {
@@ -102,6 +106,6 @@ describe('daily cap reset (PO #46)', () => {
 
   it('adds the reset time to a cap error when the timezone is known', () => {
     const cap = new ApiError(429, 'x', { statusCode: 429, message: 'x', error: 'AI_LIMIT_REACHED', resetsAt: usage.resetsAt }, 'AI_LIMIT_REACHED');
-    expect(aiErrorMessage(cap, 'America/Argentina/Buenos_Aires')).toBe('Daily Co-pilot limit reached. Resets at 00:00.');
+    expect(aiErrorMessage(cap, 'America/Argentina/Buenos_Aires')).toBe('Daily Co-pilot limit reached. Resets at 12:00 AM.');
   });
 });

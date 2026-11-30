@@ -1,7 +1,7 @@
 import { ApiErrorCode, aiLimitErrorSchema, type AiHighlightKind, type AiMonthlySummary, type AiSuggestionKind, type AiUsage } from '@tandem/shared';
 import { ApiError } from '@/lib/api';
 import { apiErrorMessage, networkErrorMessage } from '@/lib/form-errors';
-import { i18n } from '@/lib/i18n';
+import { currentLocaleTag, i18n } from '@/lib/i18n';
 import { toMonthParam, type YearMonth } from '@/lib/month';
 
 // Copy in the active language (PO #51/#55, P7). Functions, not constants, so a language switch applies.
@@ -74,9 +74,13 @@ export function isCapReached(error: unknown): boolean {
   return error instanceof ApiError && error.status === 429 && error.code === ApiErrorCode.AI_LIMIT_REACHED;
 }
 
-/** "Resets at 00:00" in the household timezone (PO answer on #46); 24-hour clock in both languages. */
+/** "Se renueva a las 00:00" / "Resets at 12:00 AM" in the household timezone (PO answer on #46); the clock follows the language (#64). */
 export function resetTimeLabel(resetsAt: string, timeZone: string): string {
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(resetsAt));
+  const locale = currentLocaleTag();
+  // Argentina reads a 24-hour clock ("00:00"); en-US uses AM/PM ("12:00 AM"). Plain spaces so the copy reads the same everywhere.
+  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', ...(locale.startsWith('es') ? { hourCycle: 'h23' as const } : {}) })
+    .format(new Date(resetsAt))
+    .replace(/[\u202f\u00a0]/g, ' ');
   return i18n.t('ai:resetsAt', { time });
 }
 

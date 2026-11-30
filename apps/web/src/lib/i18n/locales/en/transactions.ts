@@ -26,7 +26,7 @@ export const transactions: Messages<typeof es> = {
   },
   row: {
     paidBy: 'Paid by',
-    addedBy: '· Added by {{name}}',
+    addedBy: '· Created by {{name}}',
     editAria: 'Edit {{description}}',
   },
   form: {
