@@ -88,5 +88,16 @@ export function formatMoneyCompact(
   const value = amount.trim();
   if (!SIGNED_DECIMAL.test(value)) throw new Error(`formatMoneyCompact expects a decimal string, got "${amount}"`);
   const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 });
-  return fmt.format(value as unknown as number);
+  if (!locale.startsWith('es')) return fmt.format(value as unknown as number);
+  // PO #65: in es-AR, exactly one non-breaking space after "$" for every value ("$ 0", "$ 150 k",
+  // "-$ 2 k"), like formatMoney. The browser's compact suffix and decimals are kept as they are.
+  let out = '';
+  let afterCurrency = false;
+  for (const part of fmt.formatToParts(value as unknown as number)) {
+    if (afterCurrency && part.type === 'literal' && part.value.trim() === '') continue;
+    out += part.value;
+    afterCurrency = part.type === 'currency';
+    if (afterCurrency) out += '\u00a0';
+  }
+  return out;
 }

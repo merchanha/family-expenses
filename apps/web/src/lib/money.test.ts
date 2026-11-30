@@ -96,6 +96,18 @@ describe('formatMoneyCompact', () => {
     expect(formatMoneyCompact('0.00')).toContain('0');
   });
 
+  it('puts one non-breaking space after "$" for every es-AR value (PO #65)', async () => {
+    await setTestLanguage('es');
+    expect(formatMoneyCompact('0.00')).toBe('$\u00a00');
+    expect(formatMoneyCompact('150000.00')).toMatch(/^\$\u00a0150\s?k$/i);
+    expect(formatMoneyCompact('1250000.00')).toMatch(/^\$\u00a01,[23]\s?M$/);
+    expect(formatMoneyCompact('-2000.00')).toMatch(/^-\$\u00a02\s?k$/i);
+  });
+
+  it('leaves en-US as the browser renders it', () => {
+    expect(formatMoneyCompact('0.00')).toBe(new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ARS', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(0));
+  });
+
   it('rejects non-decimal input', () => {
     expect(() => formatMoneyCompact('abc')).toThrow();
   });

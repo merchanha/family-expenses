@@ -21,6 +21,12 @@ describe('MoneyAmount', () => {
     expect(el).toHaveClass('text-positive-text');
   });
 
+  it('shows negative neutral totals with the app minus sign "−"', async () => {
+    await setTestLanguage('es');
+    render(<MoneyAmount amount="-2000" />);
+    expect(text(screen.getByText(/2\.000,00/))).toBe('−$ 2.000,00');
+  });
+
   it('shows neutral totals without sign or tone', async () => {
     await setTestLanguage('es');
     render(<MoneyAmount amount="0" />);

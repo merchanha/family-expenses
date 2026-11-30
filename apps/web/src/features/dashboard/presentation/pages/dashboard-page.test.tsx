@@ -83,10 +83,10 @@ describe('DashboardPage', () => {
     // Empty month (#38): ARS 0.00 + "No contributions this month"; a negative Available Balance is shown as-is.
     expect(flat(savings)).toContain('ARS 0.00');
     expect(savings).toHaveTextContent('No contributions this month');
-    expect(flat(savings)).toMatch(/Available balance\s*-ARS 100\.00/);
+    expect(flat(savings)).toMatch(/Available balance\s*−ARS 100\.00/);
     const buffer = screen.getByRole('region', { name: 'Net Cash Flow Buffer' });
     expect(buffer).toHaveTextContent('Overspent');
-    expect(flat(buffer)).toContain('-ARS 100.00');
+    expect(flat(buffer)).toContain('−ARS 100.00');
   });
 
   it('passes the partner filter to the summary', async () => {

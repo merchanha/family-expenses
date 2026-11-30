@@ -64,7 +64,7 @@ export const dashboard = {
     viewAll: 'Ver todos',
     error: 'No se pudo cargar la actividad reciente',
     empty: 'No hay movimientos en {{month}}',
-    emptyHint: 'Agregá su primer gasto o ingreso compartido para ver cómo va el mes.',
+    emptyHint: 'Agreguen el primer gasto o ingreso compartido para ver cómo va el mes.',
     addExpense: 'Agregar gasto',
     list: 'Actividad reciente',
   },

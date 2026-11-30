@@ -7,7 +7,7 @@ export const households = {
     inviteSent: 'Invitación enviada a {{email}}',
     invitePartner: 'Invitá a tu pareja',
   },
-  partnerFilter: { label: 'Filtro por integrante', all: 'Todos', allShort: 'Tod.' },
+  partnerFilter: { label: 'Filtro por integrante', all: 'Todos', allShort: 'Todos' },
   split: {
     title: 'Reparto predeterminado {{split}} (Integrante 1 / Integrante 2)',
     srOnly: 'reparto predeterminado',
