@@ -20,7 +20,7 @@ export interface MemberPatch {
 }
 
 export abstract class HouseholdRepository {
-  /** Household + owner membership + default categories, in one DB transaction. Returns the id. */
+  /** Household + owner membership + default categories (in the owner's User.locale, #59), in one DB transaction. Returns the id. */
   abstract createWithOwner(household: NewHousehold): Promise<string>;
   abstract findById(householdId: string): Promise<HouseholdRecord | null>;
   abstract update(householdId: string, patch: HouseholdPatch): Promise<void>;

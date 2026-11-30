@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { householdMemberRoleSchema, partnerSlotSchema } from './enums';
+import { householdMemberRoleSchema, localeSchema, partnerSlotSchema } from './enums';
 
 /** Header required on POST /auth/refresh and /auth/logout (CSRF guard; forces a CORS preflight). */
 export const CSRF_HEADER_NAME = 'X-Requested-With';
@@ -24,6 +24,8 @@ export const registerSchema = z.object({
   name: personNameSchema,
   email: emailSchema,
   password: passwordSchema,
+  /** Optional (P7): the language chosen on the sign-in pages. Omitted → ES. */
+  locale: localeSchema.optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -49,12 +51,18 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export const updateProfileSchema = z.object({ name: personNameSchema });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+/** PUT /auth/me/locale → CurrentUserResponse. Only ever changes the caller's own language (P7). */
+export const updateLocaleSchema = z.object({ locale: localeSchema }).strict();
+export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>;
+
 // ---- Responses ----
 
 export const authUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  /** Saved language (P7). Existing users read as ES. */
+  locale: localeSchema,
   createdAt: z.string().datetime(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;

@@ -3,6 +3,7 @@ import { sanitizeDataText, moneyFiguresOf } from './finance-context';
 import {
   DATA_CLOSE,
   DATA_OPEN,
+  LANGUAGE_MARKER,
   parseQuestionOutput,
   parseSummaryOutput,
   QUESTION_INSTRUCTIONS,
@@ -48,12 +49,26 @@ describe('prompts (FOR-89, FOR-90)', () => {
     expect(SYSTEM_PROMPT).toContain("You can't create, edit, move, schedule or delete anything");
     expect(SYSTEM_PROMPT).toContain('never offer to do it');
     expect(SYSTEM_PROMPT).toContain('You decide.');
-    expect(SUMMARY_INSTRUCTIONS).toContain('never an action taken');
-    expect(QUESTION_INSTRUCTIONS).toContain('"offTopic"');
+    expect(SYSTEM_PROMPT).toContain('Copy them exactly as written there');
+    for (const locale of ['ES', 'EN'] as const) {
+      expect(SUMMARY_INSTRUCTIONS[locale]).toContain('never an action taken');
+      expect(QUESTION_INSTRUCTIONS[locale]).toContain('"offTopic"');
+    }
+  });
+
+  it('one frozen instruction string per task and language (P7, #57, #58)', () => {
+    expect(SUMMARY_INSTRUCTIONS.ES).toContain(`${LANGUAGE_MARKER} ES`);
+    expect(SUMMARY_INSTRUCTIONS.ES).toContain('voseo');
+    expect(SUMMARY_INSTRUCTIONS.ES).toContain('Colchón de flujo neto');
+    expect(QUESTION_INSTRUCTIONS.ES).toContain('Saldo disponible');
+    expect(SUMMARY_INSTRUCTIONS.EN).toContain(`${LANGUAGE_MARKER} EN`);
+    expect(QUESTION_INSTRUCTIONS.EN).not.toContain('voseo');
+    // Keys and kinds stay in English so the parser keeps working in both languages.
+    expect(SUMMARY_INSTRUCTIONS.ES).toContain('"kind": "SPENDING" | "BUDGET" | "SAVINGS" | "INCOME"');
   });
 
   it('frozen prompts carry no per-request data (cacheable prefix)', () => {
-    for (const p of [SYSTEM_PROMPT, SUMMARY_INSTRUCTIONS, QUESTION_INSTRUCTIONS]) {
+    for (const p of [SYSTEM_PROMPT, ...Object.values(SUMMARY_INSTRUCTIONS), ...Object.values(QUESTION_INSTRUCTIONS)]) {
       expect(p).not.toMatch(/\d{4}-\d{2}-\d{2}/);
       expect(p).not.toContain('Ana');
     }

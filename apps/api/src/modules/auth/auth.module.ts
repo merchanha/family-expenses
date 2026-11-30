@@ -11,6 +11,7 @@ import { RegisterUseCase } from './application/register.use-case';
 import { RequestPasswordResetUseCase } from './application/request-password-reset.use-case';
 import { ResetPasswordUseCase } from './application/reset-password.use-case';
 import { SessionIssuer } from './application/session-issuer';
+import { UpdateLocaleUseCase } from './application/update-locale.use-case';
 import { UpdateProfileUseCase } from './application/update-profile.use-case';
 import { AccessTokens } from './domain/access-tokens';
 import { AuthSettings } from './domain/auth-settings';
@@ -58,6 +59,7 @@ import { RefreshCookie } from './presentation/refresh-cookie';
     RequestPasswordResetUseCase,
     ResetPasswordUseCase,
     UpdateProfileUseCase,
+    UpdateLocaleUseCase,
     GetCurrentUserQuery,
     RefreshCookie,
     CsrfHeaderGuard,

@@ -1,4 +1,13 @@
-import { BadRequestException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { isApiErrorCode } from '@tandem/shared';
 import { ThrottlerException } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import type { ArgumentsHost } from '@nestjs/common';
@@ -60,8 +69,27 @@ describe('AllExceptionsFilter', () => {
   it('passes HttpExceptions through with a code', () => {
     expect(run(new UnauthorizedException()).body).toMatchObject({ statusCode: 401, error: 'UNAUTHENTICATED' });
     expect(run(new ThrottlerException()).body).toMatchObject({ statusCode: 429, error: 'TOO_MANY_REQUESTS' });
-    expect(run(new NotFoundException('Cannot GET /x')).body).toEqual({ statusCode: 404, message: 'Cannot GET /x', error: 'Not Found' });
-    expect(run(new HttpException('teapot', 418)).body).toEqual({ statusCode: 418, message: 'teapot' });
+    expect(run(new NotFoundException('Cannot GET /x')).body).toEqual({ statusCode: 404, message: 'Cannot GET /x', error: 'NOT_FOUND' });
+    expect(run(new HttpException('teapot', 418)).body).toEqual({ statusCode: 418, message: 'teapot', error: 'BAD_REQUEST' });
+  });
+
+  it('every HttpException gets a stable ApiErrorCode, never a Nest phrase (P7, FOR-120)', () => {
+    expect(run(new BadRequestException('Unexpected token')).body).toEqual({ statusCode: 400, message: 'Unexpected token', error: 'BAD_REQUEST' });
+    expect(run(new ForbiddenException()).body).toMatchObject({ statusCode: 403, error: 'FORBIDDEN' });
+    expect(run(new ConflictException()).body).toMatchObject({ statusCode: 409, error: 'CONFLICT' });
+    expect(run(new PayloadTooLargeException()).body).toMatchObject({ statusCode: 413, error: 'BAD_REQUEST' });
+    expect(run(new HttpException('down', 503)).body).toMatchObject({ statusCode: 503, error: 'INTERNAL_ERROR' });
+    // Our own codes thrown from guards pass through.
+    expect(run(new ForbiddenException({ message: 'Create or join a household first', error: 'HOUSEHOLD_REQUIRED' })).body).toEqual({
+      statusCode: 403,
+      message: 'Create or join a household first',
+      error: 'HOUSEHOLD_REQUIRED',
+    });
+    // An unknown string in `error` is replaced by the status code's generic code.
+    expect(run(new BadRequestException({ message: 'x', error: 'Something Custom' })).body.error).toBe('BAD_REQUEST');
+    for (const err of [new UnauthorizedException(), new NotFoundException(), new BadRequestException(), new ThrottlerException()]) {
+      expect(isApiErrorCode(run(err).body.error)).toBe(true);
+    }
   });
 });
 

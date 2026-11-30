@@ -1,10 +1,10 @@
 import { ApiErrorCode } from '@tandem/shared';
 import type { HouseholdContext } from '../../../common/auth/auth-context';
 import { FixedClock } from '../../../common/testing/fakes';
-import { allowanceFor, InMemoryAiSummaryRepository, InMemoryAiUsageRepository, ScriptedTextGenerator, StubAssembler } from '../__tests__/fakes';
+import { allowanceFor, FixedLocales, InMemoryAiSummaryRepository, InMemoryAiUsageRepository, ScriptedTextGenerator, StubAssembler } from '../__tests__/fakes';
 import { sampleContext } from '../__tests__/fixtures';
 import { AiProviderFailure } from '../domain/ai-insights.errors';
-import { REFUSAL_ANSWER, UNVERIFIED_ANSWER } from '../domain/prompts';
+import { QUESTION_INSTRUCTIONS, REFUSAL_ANSWER, SUMMARY_INSTRUCTIONS, UNVERIFIED_ANSWER } from '../domain/prompts';
 import { AiSettings } from './ai-settings';
 import { AskQuestionUseCase } from './ask-question.use-case';
 import { GenerateMonthlySummaryUseCase } from './generate-monthly-summary.use-case';
@@ -36,14 +36,18 @@ function setup(opts: { questions?: number; summaries?: number; available?: boole
   const assembler = new StubAssembler();
   const { allowance, usage, clock } = allowanceFor(opts);
   const summaries = new InMemoryAiSummaryRepository();
+  // A2 (Partner 2 of household A) reads English; everyone else the default ES.
+  const locales = new FixedLocales().set('u-a2', 'EN');
   return {
     gen,
+    locales,
     assembler,
     usage,
     summaries,
     clock,
-    ask: new AskQuestionUseCase(gen, assembler, allowance),
-    summarize: new GenerateMonthlySummaryUseCase(gen, assembler, allowance, summaries, clock),
+    ask: new AskQuestionUseCase(gen, assembler, allowance, locales),
+    summarize: new GenerateMonthlySummaryUseCase(gen, assembler, allowance, summaries, clock, locales),
+    getSummary: new GetMonthlySummaryQuery(summaries, locales),
     status: (enabled = true) => new GetAiStatusQuery(new AiSettings(enabled, opts.questions ?? 20, opts.summaries ?? 3), gen, allowance),
     used: (kind: 'QUESTION' | 'SUMMARY', h = 'h-a') => usage.rows.get(`${h}|${DAY}|${kind}`) ?? 0,
   };
@@ -59,7 +63,7 @@ describe('AskQuestionUseCase (FOR-88, #49, #51)', () => {
     expect(s.used('QUESTION')).toBe(1);
     const req = s.gen.requests[0];
     expect(req.task).toBe('QUESTION');
-    expect(req.data).toContain('"expenses":"182345.50"');
+    expect(req.data).toContain('"expenses":"$\u00a0182.345,50"');
     expect(req.turns.at(-1)).toEqual({ role: 'user', content: 'Question: How much did we spend?' });
     expect(Object.keys(req)).not.toContain('tools');
   });
@@ -73,7 +77,7 @@ describe('AskQuestionUseCase (FOR-88, #49, #51)', () => {
   it('refusal → friendly refused answer, still counted', async () => {
     const s = setup();
     s.gen.refuse();
-    await expect(s.ask.execute(A, q('x'))).resolves.toEqual({ answer: REFUSAL_ANSWER, refused: true });
+    await expect(s.ask.execute(A, q('x'))).resolves.toEqual({ answer: REFUSAL_ANSWER.ES, refused: true });
     expect(s.used('QUESTION')).toBe(1);
   });
 
@@ -87,7 +91,7 @@ describe('AskQuestionUseCase (FOR-88, #49, #51)', () => {
   it('an amount not in the data is replaced (grounding check), counted', async () => {
     const s = setup();
     s.gen.reply('{"answer":"Cutting dining saves $ 12.000,00.","offTopic":false}');
-    await expect(s.ask.execute(A, q('Save?'))).resolves.toEqual({ answer: UNVERIFIED_ANSWER, refused: true });
+    await expect(s.ask.execute(A, q('Save?'))).resolves.toEqual({ answer: UNVERIFIED_ANSWER.ES, refused: true });
     expect(s.used('QUESTION')).toBe(1);
   });
 
@@ -130,7 +134,7 @@ describe('AskQuestionUseCase (FOR-88, #49, #51)', () => {
     const clock = new FixedClock(new Date('2026-11-30T02:59:00.000Z'));
     const { allowance } = allowanceFor({ usage, clock, questions: 1 });
     const gen = new ScriptedTextGenerator();
-    const ask = new AskQuestionUseCase(gen, new StubAssembler(), allowance);
+    const ask = new AskQuestionUseCase(gen, new StubAssembler(), allowance, new FixedLocales());
     await ask.execute(A, q('x'));
     expect(usage.rows.get(`h-a|2026-11-29|QUESTION`)).toBe(1);
     clock.advance(60_000); // 03:00Z = midnight local
@@ -148,9 +152,9 @@ describe('GenerateMonthlySummaryUseCase (FOR-87, FOR-89, #48)', () => {
     expect(out.suggestions[0]).toEqual({ kind: 'SPENDING_REDUCTION', title: 'Review Restaurants', rationale: expect.stringContaining('You decide') });
     expect(s.used('SUMMARY')).toBe(1);
     expect(s.gen.requests[0].task).toBe('MONTHLY_SUMMARY');
-    await expect(new GetMonthlySummaryQuery(s.summaries).execute(A, { year: 2026, month: 11 })).resolves.toEqual({ summary: out });
+    await expect(s.getSummary.execute(A, { year: 2026, month: 11 })).resolves.toEqual({ summary: out });
     // Isolation: household B has no summary for the same month.
-    await expect(new GetMonthlySummaryQuery(s.summaries).execute(B, { year: 2026, month: 11 })).resolves.toEqual({ summary: null });
+    await expect(s.getSummary.execute(B, { year: 2026, month: 11 })).resolves.toEqual({ summary: null });
   });
 
   it('a month with no transactions → 422, no call, nothing counted', async () => {
@@ -207,5 +211,57 @@ describe('GetAiStatusQuery (FOR-93, #45)', () => {
       usage: { questionsUsed: 1, questionsLimit: 5, summariesUsed: 0, summariesLimit: 2, resetsAt: '2026-11-30T03:00:00.000Z' },
     });
     await expect(setup({ available: false }).status().execute(A)).resolves.toMatchObject({ enabled: true, available: false });
+  });
+});
+
+describe('Co-pilot in the caller\'s language (P7, FOR-119, #61)', () => {
+  it("questions use the asker's locale: instructions, data formats and replacement copy", async () => {
+    const s = setup();
+    s.gen.reply('{"answer":"Gastaron $ 182.345,50.","offTopic":false}');
+    await s.ask.execute(A, q('¿Cuánto gastamos?'));
+    expect(s.gen.requests[0].instructions).toBe(QUESTION_INSTRUCTIONS.ES);
+    expect(s.gen.requests[0].data).toContain('"utilizationPercent":"120,00\u00a0%"');
+
+    s.gen.reply('{"answer":"Expenses were ARS 182,345.50.","offTopic":false}');
+    await expect(s.ask.execute(A2, q('How much?'))).resolves.toEqual({ answer: 'Expenses were ARS 182,345.50.', refused: false });
+    expect(s.gen.requests[1].instructions).toBe(QUESTION_INSTRUCTIONS.EN);
+    expect(s.gen.requests[1].data).toContain('"expenses":"ARS\u00a0182,345.50"');
+    expect(s.gen.requests[1].data).toContain('"utilizationPercent":"120.00%"');
+
+    s.gen.refuse();
+    await expect(s.ask.execute(A2, q('x'))).resolves.toEqual({ answer: REFUSAL_ANSWER.EN, refused: true });
+    s.gen.reply('{"answer":"That saves ARS 12,000.00.","offTopic":false}');
+    await expect(s.ask.execute(A2, q('Save?'))).resolves.toEqual({ answer: UNVERIFIED_ANSWER.EN, refused: true });
+  });
+
+  it('grounding rejects invented amounts written in either format, and accepts real ones in both', async () => {
+    const s = setup();
+    for (const invented of ['$ 12.000,00', 'ARS 12,000.00', '$1.234', 'ARS 182.345']) {
+      s.gen.reply(JSON.stringify({ answer: `Podrían ahorrar ${invented}.`, offTopic: false }));
+      await expect(s.ask.execute(A, q('x'))).resolves.toEqual({ answer: UNVERIFIED_ANSWER.ES, refused: true });
+    }
+    for (const real of ['$ 182.345,50', 'ARS 182,345.50', '$ 500.000', '120.000,00 ARS']) {
+      s.gen.reply(JSON.stringify({ answer: `Gastaron ${real}.`, offTopic: false }));
+      await expect(s.ask.execute(A, q('x'))).resolves.toMatchObject({ refused: false });
+    }
+  });
+
+  it('summaries are cached per household + month + locale; no cross-language fallback; one shared cap', async () => {
+    const s = setup({ summaries: 2 });
+    s.gen.reply(goodSummary);
+    const es = await s.summarize.execute(A, { year: 2026, month: 11 });
+    expect(s.gen.requests[0].instructions).toBe(SUMMARY_INSTRUCTIONS.ES);
+    // The English-reading partner sees nothing yet: GET never falls back to another language.
+    await expect(s.getSummary.execute(A2, { year: 2026, month: 11 })).resolves.toEqual({ summary: null });
+
+    s.gen.reply(goodSummary.replace('Review Restaurants', 'Review dining'));
+    const en = await s.summarize.execute(A2, { year: 2026, month: 11 });
+    expect(s.gen.requests[1].instructions).toBe(SUMMARY_INSTRUCTIONS.EN);
+    expect(s.used('SUMMARY')).toBe(2);
+    await expect(s.getSummary.execute(A, { year: 2026, month: 11 })).resolves.toEqual({ summary: es });
+    await expect(s.getSummary.execute(A2, { year: 2026, month: 11 })).resolves.toEqual({ summary: en });
+    expect([...s.summaries.rows.keys()].sort()).toEqual(['h-a|2026|11|EN', 'h-a|2026|11|ES']);
+    // Both languages draw on the same household allowance.
+    expect(await errorCode(s.summarize.execute(A, { year: 2026, month: 11 }))).toBe(ApiErrorCode.AI_LIMIT_REACHED);
   });
 });

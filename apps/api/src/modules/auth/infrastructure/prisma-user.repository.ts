@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { Locale } from '@tandem/shared';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { EmailAlreadyRegisteredError } from '../domain/auth.errors';
 import type { User } from '../domain/user';
@@ -32,5 +33,9 @@ export class PrismaUserRepository extends UserRepository {
 
   updateName(id: string, name: string): Promise<User> {
     return this.prisma.user.update({ where: { id }, data: { name } });
+  }
+
+  updateLocale(id: string, locale: Locale): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { locale } });
   }
 }

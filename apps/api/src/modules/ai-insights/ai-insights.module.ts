@@ -14,6 +14,7 @@ import { GetAiStatusQuery } from './application/get-ai-status.query';
 import { GetMonthlySummaryQuery } from './application/get-monthly-summary.query';
 import { HouseholdTimezoneQuery } from './application/household-timezone.query';
 import { RecentTransactionsQuery } from './application/recent-transactions.query';
+import { UserLocaleQuery } from './application/user-locale.query';
 import { AiTextGenerator } from './domain/ai-text-generator';
 import { AiSummaryRepository, AiUsageRepository } from './domain/ai-usage.repository';
 import { AI_MODEL_SETUP, createAiModelSetup } from './infrastructure/ai-model';
@@ -62,6 +63,7 @@ import { AiInsightsController } from './presentation/ai-insights.controller';
     ListSavingsGoalsQuery,
     RecentTransactionsQuery,
     HouseholdTimezoneQuery,
+    UserLocaleQuery,
     FinanceContextAssembler,
     AiAllowance,
     AiEnabledGuard,

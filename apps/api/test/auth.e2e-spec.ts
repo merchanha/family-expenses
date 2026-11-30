@@ -183,4 +183,41 @@ describe('Auth (e2e)', () => {
       await request(ctx.http).patch('/api/auth/me').send({ name: 'x' }).expect(401);
     });
   });
+
+  describe('language (P7, FOR-117)', () => {
+    it('defaults to ES on register and in every session response; register accepts locale EN', async () => {
+      const def = await request(ctx.http)
+        .post('/api/auth/register')
+        .send({ name: 'Es', email: ctx.email('loc-es'), password: PASSWORD })
+        .expect(201);
+      expect(authSessionResponseSchema.parse(def.body).user.locale).toBe('ES');
+      const en = await request(ctx.http)
+        .post('/api/auth/register')
+        .send({ name: 'En', email: ctx.email('loc-en'), password: PASSWORD, locale: 'EN' })
+        .expect(201);
+      expect(en.body.user.locale).toBe('EN');
+      const login = await request(ctx.http).post('/api/auth/login').send({ email: ctx.email('loc-en'), password: PASSWORD }).expect(200);
+      expect(login.body.user.locale).toBe('EN');
+      await request(ctx.http)
+        .post('/api/auth/register')
+        .send({ name: 'Bad', email: ctx.email('loc-bad'), password: PASSWORD, locale: 'fr' })
+        .expect(400);
+    });
+
+    it("PUT /auth/me/locale changes only the caller's language, without a household", async () => {
+      const a = await registerUser(ctx, 'loc-a', 'A', 'ES');
+      const b = await registerUser(ctx, 'loc-b', 'B', 'ES');
+      const res = await request(ctx.http).put('/api/auth/me/locale').set(bearer(a.accessToken)).send({ locale: 'EN' }).expect(200);
+      expect(currentUserResponseSchema.parse(res.body).user).toMatchObject({ id: a.id, locale: 'EN' });
+      expect((await request(ctx.http).get('/api/auth/me').set(bearer(a.accessToken)).expect(200)).body.user.locale).toBe('EN');
+      expect((await request(ctx.http).get('/api/auth/me').set(bearer(b.accessToken)).expect(200)).body.user.locale).toBe('ES');
+
+      // No way to target another user: extra fields are rejected and the token decides who changes.
+      const bad = await request(ctx.http).put('/api/auth/me/locale').set(bearer(a.accessToken)).send({ locale: 'ES', userId: b.id }).expect(400);
+      expect(apiErrorSchema.parse(bad.body).error).toBe('VALIDATION_FAILED');
+      await request(ctx.http).put('/api/auth/me/locale').set(bearer(a.accessToken)).send({ locale: 'de' }).expect(400);
+      await request(ctx.http).put('/api/auth/me/locale').send({ locale: 'EN' }).expect(401);
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: b.id } })).locale).toBe('ES');
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CredentialThrottle } from '../../../common/throttle';
 import type { Request, Response } from 'express';
@@ -7,6 +7,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  updateLocaleSchema,
   updateProfileSchema,
   type AuthSessionResponse,
   type CurrentUserResponse,
@@ -15,6 +16,7 @@ import {
   type MessageResponse,
   type RegisterInput,
   type ResetPasswordInput,
+  type UpdateLocaleInput,
   type UpdateProfileInput,
 } from '@tandem/shared';
 import type { AuthUserContext } from '../../../common/auth/auth-context';
@@ -28,6 +30,7 @@ import { RegisterUseCase } from '../application/register.use-case';
 import { RequestPasswordResetUseCase } from '../application/request-password-reset.use-case';
 import { ResetPasswordUseCase } from '../application/reset-password.use-case';
 import type { IssuedSession } from '../application/session-issuer';
+import { UpdateLocaleUseCase } from '../application/update-locale.use-case';
 import { UpdateProfileUseCase } from '../application/update-profile.use-case';
 import { InvalidRefreshTokenError } from '../domain/auth.errors';
 import { CsrfHeaderGuard } from './csrf-header.guard';
@@ -49,6 +52,7 @@ export class AuthController {
     private readonly requestResetUseCase: RequestPasswordResetUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly updateProfileUseCase: UpdateProfileUseCase,
+    private readonly updateLocaleUseCase: UpdateLocaleUseCase,
     private readonly currentUser: GetCurrentUserQuery,
     private readonly cookie: RefreshCookie,
   ) {}
@@ -130,6 +134,17 @@ export class AuthController {
     @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
   ): Promise<CurrentUserResponse> {
     await this.updateProfileUseCase.execute(user, body);
+    return this.currentUser.execute(user.userId);
+  }
+
+  /** P7: the caller's own language only (no id in the path or body). */
+  @AllowWithoutHousehold()
+  @Put('me/locale')
+  async updateLocale(
+    @CurrentUser() user: AuthUserContext,
+    @Body(new ZodValidationPipe(updateLocaleSchema)) body: UpdateLocaleInput,
+  ): Promise<CurrentUserResponse> {
+    await this.updateLocaleUseCase.execute(user, body);
     return this.currentUser.execute(user.userId);
   }
 

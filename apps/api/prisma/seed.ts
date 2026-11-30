@@ -19,7 +19,8 @@ async function main() {
     update: {},
     create: { id: DEV_HOUSEHOLD_ID, name: 'Demo Shared Space (dev only)' },
   });
-  const created = await seedDefaultCategories(prisma, DEV_HOUSEHOLD_ID);
+  // EN: this demo household was first seeded in English (pre-P7); ES would add a second set (#59).
+  const created = await seedDefaultCategories(prisma, DEV_HOUSEHOLD_ID, 'EN');
   const total = await prisma.category.count({ where: { householdId: DEV_HOUSEHOLD_ID } });
   console.log(`Dev seed: +${created} categories (total ${total}) for ${DEV_HOUSEHOLD_ID}`);
 }

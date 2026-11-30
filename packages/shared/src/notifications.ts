@@ -3,7 +3,8 @@ import { isoDateSchema } from './periods';
 
 /**
  * Notifications & alerts (P4, roadmap decisions #22–#31). Every P4 notification is household-wide;
- * read state is PER USER (#22). Titles/descriptions are server-rendered snapshots (#29).
+ * read state is PER USER (#22). Titles/descriptions are English snapshots (#29), kept as a fallback;
+ * the web renders alerts from the structured `metadata` values in the viewer's language (P7).
  */
 export const NOTIFICATIONS_DEFAULT_LIMIT = 20;
 export const NOTIFICATIONS_MAX_LIMIT = 50;
@@ -33,10 +34,31 @@ export const NotificationFilter = {
 export type NotificationFilter = (typeof NotificationFilter)[keyof typeof NotificationFilter];
 export const notificationFilterSchema = z.enum(['ALL', 'UNREAD', 'BUDGET_THRESHOLD', 'SPENDING_INCREASE', 'GOAL_MILESTONE']);
 
-// ---- Metadata (typed per type; money and % are decimal strings) ----
+// ---- Metadata = structured alert values (typed per type; money and % are raw decimal strings) ----
+
+/**
+ * P7 (FOR-118): `metadata` carries every value the web needs to render an alert in the viewer's
+ * language. Nothing in it is formatted: money and % are raw decimal strings ("85000.00", "85.00"),
+ * dates are YYYY-MM-DD, months are numbers.
+ *
+ * `version` marks structured values. Rows from P7 on have `version: 1` and `currency`. **Rows created
+ * before P7 have no `version`: render their stored English `title`/`description` as is (decision #62).**
+ * So does a `version` the web doesn't know (a later shape), and PARTNER_ACTIVITY/SYSTEM.
+ */
+export const NOTIFICATION_VALUES_VERSION = 1 as const;
+/** Absent = pre-P7 row (#62). Any positive int is accepted so a newer shape never breaks the list. */
+const valuesVersionSchema = z.number().int().positive().optional();
+/** ISO 4217; present whenever `version` is (always ARS in the MVP). */
+const valuesCurrencySchema = z.string().optional();
+
+/** True when the web can render this alert from its structured values in the viewer's language. */
+export const hasStructuredValues = (metadata: { version?: number } | null | undefined): boolean =>
+  metadata?.version === NOTIFICATION_VALUES_VERSION;
 
 /** Deep link: /categories?month=YYYY-MM (#30). */
 export const budgetThresholdMetadataSchema = z.object({
+  version: valuesVersionSchema,
+  currency: valuesCurrencySchema,
   categoryId: z.string(),
   categoryName: z.string(),
   year: z.number().int(),
@@ -51,6 +73,8 @@ export type BudgetThresholdMetadata = z.infer<typeof budgetThresholdMetadataSche
 
 /** Deep link: /progress?month=YYYY-MM (#30). Periods are the #16 equivalent periods. */
 export const spendingIncreaseMetadataSchema = z.object({
+  version: valuesVersionSchema,
+  currency: valuesCurrencySchema,
   scope: spendingIncreaseScopeSchema,
   /** null when scope = TOTAL. */
   categoryId: z.string().nullable(),
@@ -69,6 +93,8 @@ export type SpendingIncreaseMetadata = z.infer<typeof spendingIncreaseMetadataSc
 
 /** Deep link: /goals (#40). Money and % at alert time. */
 export const goalMilestoneMetadataSchema = z.object({
+  version: valuesVersionSchema,
+  currency: valuesCurrencySchema,
   goalId: z.string(),
   goalName: z.string(),
   milestone: goalMilestoneSchema,

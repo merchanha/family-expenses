@@ -21,7 +21,9 @@ export class PrismaHouseholdRepository extends HouseholdRepository {
         },
         select: { id: true },
       });
-      await seedDefaultCategories(tx, household.id);
+      // Decision #59: default names in the creator's language, once; never translated afterwards.
+      const { locale } = await tx.user.findUniqueOrThrow({ where: { id: input.owner.userId }, select: { locale: true } });
+      await seedDefaultCategories(tx, household.id, locale);
       return household.id;
     });
   }
