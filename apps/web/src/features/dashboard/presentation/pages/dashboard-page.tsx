@@ -1,12 +1,13 @@
 import { ArrowRight, ChartLine as LineChartIcon, PieChart, Plus, Receipt } from 'lucide-react';
 import type { CashFlowPoint } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState } from '@/components/error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMonthFilter } from '@/hooks/use-month-filter';
-import { monthLabel } from '@/lib/month';
+import { monthInText, monthLabel } from '@/lib/month';
 import { useAuthenticatedSession } from '@/lib/auth/session-context';
 import { cn } from '@/lib/utils';
 import { AiNudgeBanner } from '@/features/ai-insights';
@@ -37,12 +38,14 @@ export function DashboardPage() {
   const [partner] = usePartnerFilter();
   const [params] = useSearchParams();
   const dialog = useTransactionDialog();
+  const { t } = useTranslation('dashboard');
   const period = { year: month.year, month: month.month, partner };
   const summary = usePeriodSummary(period);
   const charts = useDashboardCharts(period);
   const budgets = useBudgetUtilization(period);
   const recent = useRecentTransactions({ ...period, limit: RECENT_LIMIT });
   const label = monthLabel(month);
+  const inText = monthInText(month);
   const kept = params.toString();
 
   return (
@@ -50,16 +53,16 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-space-md">
         <div>
           <h2 className="font-headline text-display-lg-mobile text-on-surface md:text-display-lg">
-            {household?.name ?? 'Your Shared Space'}
+            {household?.name ?? t('fallbackTitle')}
           </h2>
           <p className="text-body-lg text-on-surface-variant">
-            {isCurrent ? `${label} so far` : label}
-            {partner ? ' · filtered by who paid' : ''}
+            {isCurrent ? t('soFar', { month: label }) : label}
+            {partner ? t('filtered') : ''}
           </p>
         </div>
         <Button onClick={() => dialog.openNew()}>
           <Plus aria-hidden="true" />
-          New Expense
+          {t('newExpense')}
         </Button>
       </div>
 
@@ -68,7 +71,7 @@ export function DashboardPage() {
       {summary.isPending ? (
         <SummaryKpisSkeleton />
       ) : summary.isError && !summary.data ? (
-        <ErrorState error={summary.error} onRetry={() => void summary.refetch()} title="Couldn't load this month's totals" />
+        <ErrorState error={summary.error} onRetry={() => void summary.refetch()} title={t('totalsError')} />
       ) : (
         <div className={cn('transition-opacity', summary.isPlaceholderData && 'opacity-60')} aria-busy={summary.isFetching}>
           <SummaryKpis summary={summary.data} />
@@ -77,26 +80,26 @@ export function DashboardPage() {
 
       <div className="grid gap-gutter lg:grid-cols-3">
         <ChartCard
-          title="Monthly Cash Flow"
-          description={`Cumulative income and expenses, ${isCurrent ? `${label} to date` : label}`}
+          title={t('cashFlow.title')}
+          description={t('cashFlow.description', { period: isCurrent ? t('cashFlow.toDate', { month: inText }) : inText })}
           className="lg:col-span-2"
         >
           {charts.isPending ? (
             <Skeleton className="h-64 w-full" />
           ) : charts.isError && !charts.data ? (
-            <ErrorState error={charts.error} onRetry={() => void charts.refetch()} title="Couldn't load the cash-flow chart" />
+            <ErrorState error={charts.error} onRetry={() => void charts.refetch()} title={t('cashFlow.error')} />
           ) : !hasActivity(charts.data.cashFlowTrajectory) ? (
-            <EmptyState icon={LineChartIcon} title={`No income or expenses in ${label} yet`} description="The chart fills in as you add transactions." />
+            <EmptyState icon={LineChartIcon} title={t('cashFlow.empty', { month: inText })} description={t('cashFlow.emptyHint')} />
           ) : (
             <CashFlowChart points={charts.data.cashFlowTrajectory} currency={charts.data.currency} />
           )}
         </ChartCard>
 
-        <ChartCard title="Budget Utilization" description="Spent vs budgeted, in budgeted envelopes">
+        <ChartCard title={t('budget.title')} description={t('budget.description')}>
           {budgets.isPending ? (
             <Skeleton className="h-40 w-full" />
           ) : budgets.isError && !budgets.data ? (
-            <ErrorState error={budgets.error} onRetry={() => void budgets.refetch()} title="Couldn't load budgets" />
+            <ErrorState error={budgets.error} onRetry={() => void budgets.refetch()} title={t('budget.error')} />
           ) : (
             <BudgetUtilizationCard data={budgets.data} search={kept ? `?${kept}` : ''} />
           )}
@@ -104,19 +107,19 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-gutter lg:grid-cols-2">
-        <ChartCard title="Spending by Category" description={`Expenses per category in ${label}`}>
+        <ChartCard title={t('spending.title')} description={t('spending.description', { month: inText })}>
           {charts.isPending ? (
             <Skeleton className="h-64 w-full" />
           ) : charts.isError && !charts.data ? (
-            <ErrorState error={charts.error} onRetry={() => void charts.refetch()} title="Couldn't load spending by category" />
+            <ErrorState error={charts.error} onRetry={() => void charts.refetch()} title={t('spending.error')} />
           ) : charts.data.spendingByCategory.length === 0 ? (
             <EmptyState
               icon={PieChart}
-              title={`No expenses in ${label}`}
+              title={t('spending.empty', { month: inText })}
               action={
                 <Button onClick={() => dialog.openNew()}>
                   <Plus aria-hidden="true" />
-                  Add expense
+                  {t('spending.addExpense')}
                 </Button>
               }
             />
@@ -130,14 +133,14 @@ export function DashboardPage() {
         </ChartCard>
 
         <ChartCard
-          title="Recent Activity"
-          description={`Latest transactions in ${label}`}
+          title={t('recent.title')}
+          description={t('recent.description', { month: inText })}
           aside={
             <Link
               to={{ pathname: '/transactions', search: kept ? `?${kept}` : '' }}
               className="flex min-h-10 shrink-0 items-center gap-1 text-label-md text-secondary hover:underline"
             >
-              View all
+              {t('recent.viewAll')}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           }
@@ -145,21 +148,21 @@ export function DashboardPage() {
           {recent.isPending ? (
             <TransactionListSkeleton rows={RECENT_LIMIT} />
           ) : recent.isError && !recent.data ? (
-            <ErrorState error={recent.error} onRetry={() => void recent.refetch()} title="Couldn't load recent activity" />
+            <ErrorState error={recent.error} onRetry={() => void recent.refetch()} title={t('recent.error')} />
           ) : recent.data.items.length === 0 ? (
             <EmptyState
               icon={Receipt}
-              title={`No transactions in ${label}`}
-              description="Add your first shared expense or income to see this month take shape."
+              title={t('recent.empty', { month: inText })}
+              description={t('recent.emptyHint')}
               action={
                 <Button onClick={() => dialog.openNew()}>
                   <Plus aria-hidden="true" />
-                  Add expense
+                  {t('recent.addExpense')}
                 </Button>
               }
             />
           ) : (
-            <TransactionList transactions={recent.data.items} onSelect={dialog.openEdit} label="Recent activity" />
+            <TransactionList transactions={recent.data.items} onSelect={dialog.openEdit} label={t('recent.list')} />
           )}
         </ChartCard>
       </div>

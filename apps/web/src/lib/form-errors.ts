@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiError } from '@/lib/api';
-
-export const NETWORK_ERROR_MESSAGE = "Can't reach Tandem right now. Check your connection and try again.";
+import { i18n } from '@/lib/i18n/i18n';
+import { translateKey } from '@/lib/i18n/translate';
 
 interface ValidationIssue {
   path: string | Array<string | number>;
@@ -21,10 +21,40 @@ function readIssues(body: unknown): ValidationIssue[] {
   );
 }
 
+/** "Can't reach Tandem right now…" in the active language. */
+export function networkErrorMessage(): string {
+  return i18n.t('errors:network');
+}
+
+function statusMessage(status: number): string {
+  if (status === 429) return i18n.t('errors:tooManyRequests');
+  if (status >= 500) return i18n.t('errors:status.http500');
+  return translateKey(`errors:status.http${status}`) ?? i18n.t('errors:generic');
+}
+
+/**
+ * Human-readable message for any failed request, in the active language (PO #63): the translated
+ * `ApiErrorCode`, else generic copy for the status. The raw API `message` is never shown.
+ */
+export function apiErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return i18n.t('errors:generic');
+  if (error.status === 0) return networkErrorMessage();
+  if (error.code === 'INVALID_RESPONSE') return i18n.t('errors:invalidResponse');
+  const byCode = error.code ? translateKey(`errors:codes.${error.code}`) : null;
+  return byCode ?? statusMessage(error.status);
+}
+
+/** Translated copy for a server-side field issue: the field's "invalid" copy, else the generic one. */
+function fieldIssueMessage(path: string): string {
+  const field = path.split('.').reverse().find((p) => !/^\d+$/.test(p));
+  return (field ? translateKey(`validation:fields.${field}.invalid`) : null) ?? i18n.t('validation:generic.invalid');
+}
+
 /**
  * Map an API error onto a react-hook-form form.
- * - 400 `{ issues: [{ path, message }] }` → `setError` on each known field.
+ * - 400 `{ issues: [{ path }] }` → `setError` on each known field (translated copy, not the API text).
  * - Anything else (401/404/409/422/5xx/network) → returned as a form-level message.
+ * `messages` overrides the copy for a status (already translated by the caller).
  * Returns the form-level message to show, or `null` when every issue was mapped to a field.
  */
 export function applyServerErrors<T extends FieldValues>(
@@ -33,33 +63,26 @@ export function applyServerErrors<T extends FieldValues>(
   fields: readonly Path<T>[],
   messages: Partial<Record<number, string>> = {},
 ): string | null {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
-  if (error.status === 0) return NETWORK_ERROR_MESSAGE;
+  if (!(error instanceof ApiError)) return i18n.t('errors:generic');
+  if (error.status === 0) return networkErrorMessage();
 
   const override = messages[error.status];
   if (override) return override;
 
   if (error.status === 400) {
-    const unmapped: string[] = [];
-    for (const issue of readIssues(error.body)) {
+    const issues = readIssues(error.body);
+    let unmapped = false;
+    for (const issue of issues) {
       const path = (Array.isArray(issue.path) ? issue.path.join('.') : issue.path) as Path<T>;
-      if (fields.includes(path)) setError(path, { type: 'server', message: issue.message });
-      else unmapped.push(issue.message);
+      if (fields.includes(path)) setError(path, { type: 'server', message: fieldIssueMessage(path) });
+      else unmapped = true;
     }
-    if (unmapped.length) return unmapped.join(' ');
-    return readIssues(error.body).length ? null : error.message;
+    if (issues.length && !unmapped) return null;
   }
-  if (error.status >= 500) return 'Something went wrong on our side. Please try again.';
-  return error.message;
+  return apiErrorMessage(error);
 }
 
-/**
- * Message for a failed action outside a form (delete, toggle): the API's own
- * 4xx message (409/422 are written for people), generic text otherwise.
- */
+/** Message for a failed action outside a form (delete, toggle). */
 export function actionErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
-  if (error.status === 0) return NETWORK_ERROR_MESSAGE;
-  if (error.status >= 400 && error.status < 500 && error.code !== 'INVALID_RESPONSE') return error.message;
-  return 'Something went wrong on our side. Please try again.';
+  return apiErrorMessage(error);
 }

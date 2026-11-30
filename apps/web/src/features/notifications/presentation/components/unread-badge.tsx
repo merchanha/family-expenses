@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useUnreadCount } from '@/features/notifications/application/use-unread-count';
 import { unreadBadgeLabel } from '@/features/notifications/domain/notification-display';
 import { cn } from '@/lib/utils';
@@ -9,6 +10,7 @@ import { cn } from '@/lib/utils';
  */
 export function UnreadBadge({ className }: { className?: string }) {
   const { data: count } = useUnreadCount();
+  const { t } = useTranslation('notifications');
   const label = unreadBadgeLabel(count);
   if (!label) return null;
   return (
@@ -22,7 +24,7 @@ export function UnreadBadge({ className }: { className?: string }) {
       >
         {label}
       </span>
-      <span className="sr-only"> ({label} unread)</span>
+      <span className="sr-only">{t('unread', { label })}</span>
     </>
   );
 }

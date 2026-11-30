@@ -1,33 +1,32 @@
 import { ApiErrorCode, aiLimitErrorSchema, type AiHighlightKind, type AiMonthlySummary, type AiSuggestionKind, type AiUsage } from '@tandem/shared';
 import { ApiError } from '@/lib/api';
-import { NETWORK_ERROR_MESSAGE } from '@/lib/form-errors';
+import { apiErrorMessage, networkErrorMessage } from '@/lib/form-errors';
+import { i18n } from '@/lib/i18n';
 import { toMonthParam, type YearMonth } from '@/lib/month';
 
+// Copy in the active language (PO #51/#55, P7). Functions, not constants, so a language switch applies.
+
 /** PO #51: shown on the page and under the chat. */
-export const AI_DISCLAIMER =
-  "Tandem Co-pilot suggests based on your recorded data. It isn't financial advice and never changes anything — you decide.";
+export function aiDisclaimer(): string {
+  return i18n.t('ai:disclaimer');
+}
 
-/** PO #55 copy. */
-export const AI_UNAVAILABLE_MESSAGE = "Tandem Co-pilot isn't available right now.";
-export const AI_CAP_MESSAGE = 'Daily Co-pilot limit reached. It resets at midnight.';
-const AI_CAP_REACHED = 'Daily Co-pilot limit reached.';
-const SUMMARY_FAILED_MESSAGE = "Co-pilot couldn't produce a summary. Try again.";
-const SUMMARY_REFUSED_MESSAGE = "Co-pilot couldn't produce a summary for this month.";
-const THROTTLED_MESSAGE = "You're going a bit fast. Wait a moment and try again.";
+export function aiUnavailableMessage(): string {
+  return i18n.t('ai:unavailable');
+}
 
-/** PO #53 starter chips. */
-export const STARTER_QUESTIONS = [
-  'How much did we spend on food this month?',
-  'Which category increased the most?',
-  'What are our biggest opportunities to save money?',
-] as const;
+export function aiCapMessage(): string {
+  return i18n.t('ai:capMessage');
+}
 
-export const HIGHLIGHT_LABELS: Record<AiHighlightKind, string> = {
-  SPENDING: 'Spending',
-  BUDGET: 'Budget',
-  SAVINGS: 'Savings',
-  INCOME: 'Income',
-};
+/** PO #53 starter chips, asked in the active language. */
+export function starterQuestions(): string[] {
+  return [i18n.t('ai:starters.food'), i18n.t('ai:starters.increase'), i18n.t('ai:starters.save')];
+}
+
+export function highlightLabel(kind: AiHighlightKind): string {
+  return i18n.t(`ai:highlights.${kind}`);
+}
 
 interface SuggestionDisplay {
   label: string;
@@ -35,11 +34,16 @@ interface SuggestionDisplay {
   link: { to: string; label: string };
 }
 
-export const SUGGESTION_DISPLAY: Record<AiSuggestionKind, SuggestionDisplay> = {
-  SPENDING_REDUCTION: { label: 'Spending', link: { to: '/transactions', label: 'View transactions' } },
-  BUDGET_ADJUSTMENT: { label: 'Budget', link: { to: '/categories', label: 'View budgets' } },
-  SAVINGS_GOAL: { label: 'Savings goal', link: { to: '/goals', label: 'View goals' } },
+const SUGGESTION_LINKS: Record<AiSuggestionKind, { to: string; key: 'linkTransactions' | 'linkBudgets' | 'linkGoals' }> = {
+  SPENDING_REDUCTION: { to: '/transactions', key: 'linkTransactions' },
+  BUDGET_ADJUSTMENT: { to: '/categories', key: 'linkBudgets' },
+  SAVINGS_GOAL: { to: '/goals', key: 'linkGoals' },
 };
+
+export function suggestionDisplay(kind: AiSuggestionKind): SuggestionDisplay {
+  const link = SUGGESTION_LINKS[kind];
+  return { label: i18n.t(`ai:suggestions.${kind}`), link: { to: link.to, label: i18n.t(`ai:suggestions.${link.key}`) } };
+}
 
 /** Remaining allowance; counts are integers, not money. */
 export function remaining(used: number, limit: number): number {
@@ -70,15 +74,15 @@ export function isCapReached(error: unknown): boolean {
   return error instanceof ApiError && error.status === 429 && error.code === ApiErrorCode.AI_LIMIT_REACHED;
 }
 
-/** "Resets at 00:00" in the household timezone (PO answer on #46). */
+/** "Resets at 00:00" in the household timezone (PO answer on #46); 24-hour clock in both languages. */
 export function resetTimeLabel(resetsAt: string, timeZone: string): string {
   const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(resetsAt));
-  return `Resets at ${time}`;
+  return i18n.t('ai:resetsAt', { time });
 }
 
-/** "Daily Co-pilot limit reached. Resets at 00:00." — the reset said once; the API's wording when the time is unknown. */
+/** "Daily Co-pilot limit reached. Resets at 00:00." — the reset said once; the generic wording when the time is unknown. */
 export function capMessage(resetsAt: string | null | undefined, timeZone: string): string {
-  return resetsAt ? `${AI_CAP_REACHED} ${resetTimeLabel(resetsAt, timeZone)}.` : AI_CAP_MESSAGE;
+  return resetsAt ? `${i18n.t('ai:capReached')} ${resetTimeLabel(resetsAt, timeZone)}.` : aiCapMessage();
 }
 
 /** Until when a capped status should wait before checking again (ms), or false when not capped. */
@@ -91,32 +95,33 @@ export function msUntilReset(usage: AiUsage | null | undefined, now: number = Da
 }
 
 /**
- * Human copy for a failed AI call (PO #55). Branches on the body's `error` code (ApiError.code),
- * falling back on the status; never shows raw JSON.
+ * Human copy for a failed AI call (PO #55), in the active language. Branches on the body's `error`
+ * code (ApiError.code), falling back on the status; never shows raw JSON or the API's own message (PO #63).
  */
 export function aiErrorMessage(error: unknown, timeZone?: string): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
-  if (error.status === 0) return NETWORK_ERROR_MESSAGE;
+  if (!(error instanceof ApiError)) return apiErrorMessage(error);
+  if (error.status === 0) return networkErrorMessage();
   switch (error.code) {
-    case 'INVALID_RESPONSE':
-      return 'We got an unexpected response from Tandem. Please try again.';
     case ApiErrorCode.AI_LIMIT_REACHED: {
       const cap = aiLimitErrorSchema.safeParse(error.body);
-      return cap.success && timeZone ? capMessage(cap.data.resetsAt, timeZone) : AI_CAP_MESSAGE;
+      return cap.success && timeZone ? capMessage(cap.data.resetsAt, timeZone) : aiCapMessage();
     }
     case ApiErrorCode.AI_UNAVAILABLE:
-      return AI_UNAVAILABLE_MESSAGE;
+      return aiUnavailableMessage();
     case ApiErrorCode.AI_INVALID_OUTPUT:
-      return SUMMARY_FAILED_MESSAGE;
+      return i18n.t('ai:summaryFailed');
     case ApiErrorCode.AI_REFUSED:
-      return SUMMARY_REFUSED_MESSAGE;
+      return i18n.t('ai:summaryRefused');
     case ApiErrorCode.AI_NOTHING_TO_SUMMARIZE:
-      return 'Nothing to summarize yet';
+      return i18n.t('ai:nothingToSummarize');
+    // FUTURE_PERIOD is shared with /progress; on AI screens it means "current month and earlier" (BE note).
+    case ApiErrorCode.FUTURE_PERIOD:
+      return i18n.t('ai:page.futureMonth');
   }
-  if (error.status === 429) return THROTTLED_MESSAGE;
-  if (error.status === 503) return AI_UNAVAILABLE_MESSAGE;
-  if (error.status === 502) return SUMMARY_FAILED_MESSAGE;
-  // Other 422s (future month) and 400 messages are written for people.
-  if (error.status === 422 || error.status === 400) return error.message;
-  return 'Something went wrong on our side. Please try again.';
+  if (error.code === 'INVALID_RESPONSE') return apiErrorMessage(error);
+  if (error.status === 429) return i18n.t('ai:throttled');
+  if (error.status === 503) return aiUnavailableMessage();
+  if (error.status === 502) return i18n.t('ai:summaryFailed');
+  // Other codes (FUTURE_PERIOD, validation…) are translated by code, else by status.
+  return apiErrorMessage(error);
 }

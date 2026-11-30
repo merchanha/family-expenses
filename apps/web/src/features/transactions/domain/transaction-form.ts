@@ -18,12 +18,18 @@ const optionalText = (max: number) =>
 
 /**
  * The shared create schema, with form-only input handling (apps/web/CLAUDE.md §10):
- * the amount is normalised from es-AR input ("1.234,50") and stays a string;
+ * the amount is normalised from the typed input ("1.234,50" in Spanish) and stays a string;
  * "Shared" (empty) becomes paidById null; empty notes become null.
  */
 export const transactionFormSchema = createTransactionSchema.extend({
-  amount: z.string().trim().min(1, 'Amount is required').transform(normalizeMoneyInput).pipe(positiveMoneyStringSchema),
-  categoryId: z.string().min(1, 'Choose a category'),
+  // Normalised in the active language (es "1234,50", en "1,234.50" → "1234.50"); never a number.
+  amount: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((v) => normalizeMoneyInput(v))
+    .pipe(positiveMoneyStringSchema),
+  categoryId: z.string().min(1),
   paidById: z.string().transform((v) => (v === SHARED_PAYER ? null : v)),
   notes: optionalText(1000),
 });

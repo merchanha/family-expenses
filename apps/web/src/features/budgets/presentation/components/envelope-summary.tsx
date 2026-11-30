@@ -1,5 +1,6 @@
 import { CircleGauge, PiggyBank, Wallet } from 'lucide-react';
 import type { EnvelopeSummary as EnvelopeSummaryData } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { KpiCard, KpiCardSkeleton } from '@/components/kpi-card';
 import { MoneyAmount } from '@/components/money-amount';
 import { formatMoney, formatPercent } from '@/lib/money';
@@ -16,21 +17,20 @@ interface EnvelopeSummaryProps {
 /** Monthly Allocation / Consumed / Remaining (decision #18). Server values only. */
 export function EnvelopeSummary({ summary, currency }: EnvelopeSummaryProps) {
   const over = isNegativeAmount(summary.remaining);
+  const { t } = useTranslation('budgets');
   return (
     <div className="grid gap-gutter md:grid-cols-3">
       <KpiCard
-        label="Monthly allocation"
+        label={t('summary.allocation')}
         icon={Wallet}
         value={<MoneyAmount amount={summary.monthlyAllocation} currency={currency} className="whitespace-normal" />}
         valueTitle={formatMoney(summary.monthlyAllocation, { currency })}
         footer={
-          <span className="tabular">
-            Across {summary.budgetCount} budgeted envelope{summary.budgetCount === 1 ? '' : 's'}
-          </span>
+          <span className="tabular">{t('summary.across', { count: summary.budgetCount })}</span>
         }
       />
       <KpiCard
-        label="Consumed to date"
+        label={t('summary.consumed')}
         icon={CircleGauge}
         value={<MoneyAmount amount={summary.consumed} currency={currency} className="whitespace-normal" />}
         valueTitle={formatMoney(summary.consumed, { currency })}
@@ -40,14 +40,14 @@ export function EnvelopeSummary({ summary, currency }: EnvelopeSummaryProps) {
             <UtilizationBar utilization={summary.consumedPercent} status={summary.status} />
             <span className="tabular">
               {summary.consumedPercent === null
-                ? 'No budgets set this month'
-                : `${formatPercent(summary.consumedPercent)} of allocation`}
+                ? t('summary.noBudgets')
+                : t('summary.ofAllocation', { percent: formatPercent(summary.consumedPercent) })}
             </span>
           </div>
         }
       />
       <KpiCard
-        label="Remaining"
+        label={t('summary.remaining')}
         icon={PiggyBank}
         value={
           <MoneyAmount
@@ -57,7 +57,7 @@ export function EnvelopeSummary({ summary, currency }: EnvelopeSummaryProps) {
           />
         }
         valueTitle={formatMoney(summary.remaining, { currency })}
-        footer={over ? <span className="text-danger-text">Over the allocation</span> : 'Allocation − consumed'}
+        footer={over ? <span className="text-danger-text">{t('summary.over')}</span> : t('summary.formula')}
       />
     </div>
   );

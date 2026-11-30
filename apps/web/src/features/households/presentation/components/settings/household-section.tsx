@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import {
   currencyCodeSchema,
   householdNameSchema,
@@ -14,8 +14,9 @@ import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
 import { useUpdateHousehold } from '@/features/households/application/use-update-household';
-import { memberBySlot, memberLabel, splitLabel } from '@/features/households/domain/member-display';
+import { memberBySlot, memberLabel, partnerSlotLabel, splitLabel } from '@/features/households/domain/member-display';
 import { SettingsSection } from '@/features/households/presentation/components/settings/settings-section';
 
 // Same field schemas as the API's updateHouseholdSchema; all three are edited together here.
@@ -31,9 +32,10 @@ const FIELDS = ['name', 'defaultCurrency', 'defaultSplitPartner1Percent'] as con
 export function HouseholdSection({ data }: { data: CurrentHouseholdResponse }) {
   const { household } = data;
   const update = useUpdateHousehold();
+  const { t } = useTranslation(['households', 'common']);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const form = useForm<HouseholdFormInput, unknown, HouseholdFormOutput>({
-    resolver: zodResolver(householdFormSchema),
+    resolver: localizedZodResolver(householdFormSchema),
     values: {
       name: household.name,
       defaultCurrency: household.defaultCurrency,
@@ -55,7 +57,7 @@ export function HouseholdSection({ data }: { data: CurrentHouseholdResponse }) {
     if (dirtyFields.defaultSplitPartner1Percent) patch.defaultSplitPartner1Percent = values.defaultSplitPartner1Percent;
     try {
       await update.mutateAsync(patch);
-      setMessage({ tone: 'success', text: 'Shared Space settings saved.' });
+      setMessage({ tone: 'success', text: t('settings.household.saved') });
     } catch (err) {
       const text = applyServerErrors(err, form.setError, FIELDS);
       if (text) setMessage({ tone: 'error', text });
@@ -63,22 +65,27 @@ export function HouseholdSection({ data }: { data: CurrentHouseholdResponse }) {
   });
 
   return (
-    <SettingsSection title="Shared Space" description="Settings both partners share. Either partner can change them.">
+    <SettingsSection title={t('settings.household.title')} description={t('settings.household.description')}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-space-md">
         {message && <FormAlert tone={message.tone} message={message.text} />}
-        <FormField label="Shared Space name" error={errors.name?.message}>
+        <FormField label={t('settings.household.name')} error={errors.name?.message}>
           <Input {...form.register('name')} />
         </FormField>
-        <FormField label="Default currency" error={errors.defaultCurrency?.message} hint="3-letter code, e.g. ARS.">
+        <FormField label={t('settings.household.currency')} error={errors.defaultCurrency?.message} hint={t('settings.household.currencyHint')}>
           <Input className="w-32 uppercase" maxLength={3} autoComplete="off" {...form.register('defaultCurrency')} />
         </FormField>
         <FormField
-          label={`Default split — ${partner1 ? memberLabel(partner1) : 'Partner 1'} share (%)`}
+          label={t('settings.household.splitLabel', { name: partner1 ? memberLabel(partner1) : partnerSlotLabel('PARTNER_1') })}
           error={errors.defaultSplitPartner1Percent?.message}
           hint={
             p1Valid
-              ? `${splitLabel(Number(p1))}: ${partner2 ? memberLabel(partner2) : 'Partner 2'} covers ${100 - Number(p1)}%. Used for display and planning only.`
-              : 'Between 1 and 99. Used for display and planning only.'
+              ? t('settings.household.splitHint', {
+                  split: splitLabel(Number(p1)),
+                  name: partner2 ? memberLabel(partner2) : partnerSlotLabel('PARTNER_2'),
+                  // Integer split for display (a whole-percent setting, not money).
+                  percent: 100 - Number(p1),
+                })
+              : t('settings.household.splitHintInvalid')
           }
         >
           <Input
@@ -93,7 +100,7 @@ export function HouseholdSection({ data }: { data: CurrentHouseholdResponse }) {
         </FormField>
         <div>
           <Button type="submit" disabled={!isDirty || update.isPending}>
-            {update.isPending ? 'Saving…' : 'Save Shared Space'}
+            {update.isPending ? t('common:actions.saving') : t('settings.household.save')}
           </Button>
         </div>
       </form>

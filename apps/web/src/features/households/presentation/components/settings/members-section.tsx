@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Trans, useTranslation } from 'react-i18next';
 import { ApiErrorCode, createInviteSchema, type CreateInviteInput, type CurrentHouseholdResponse } from '@tandem/shared';
 import { Copy, Mail } from 'lucide-react';
 import { FormAlert } from '@/components/form-alert';
@@ -9,20 +9,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
+import { formatCalendarDate } from '@/lib/month';
 import { useCreateInvite } from '@/features/households/application/use-create-invite';
 import { useRevokeInvite } from '@/features/households/application/use-revoke-invite';
-import { memberLabel, PARTNER_SLOT_LABEL } from '@/features/households/domain/member-display';
+import { memberLabel, partnerSlotLabel } from '@/features/households/domain/member-display';
 import { PartnerAvatar } from '@/features/households/presentation/components/partner-avatar';
 import { SettingsSection } from '@/features/households/presentation/components/settings/settings-section';
 
-const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
-
 function InviteForm({ hasPending }: { hasPending: boolean }) {
   const invite = useCreateInvite();
+  const { t } = useTranslation(['households', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const form = useForm<CreateInviteInput>({ resolver: zodResolver(createInviteSchema), defaultValues: { email: '' } });
+  const form = useForm<CreateInviteInput>({ resolver: localizedZodResolver(createInviteSchema), defaultValues: { email: '' } });
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -34,11 +35,11 @@ function InviteForm({ hasPending }: { hasPending: boolean }) {
       form.reset();
     } catch (err) {
       if (err instanceof ApiError && err.code === ApiErrorCode.CANNOT_INVITE_SELF) {
-        form.setError('email', { type: 'server', message: "Use your partner's email, not yours." });
+        form.setError('email', { type: 'server', message: t('settings.members.cannotInviteSelf') });
         return;
       }
       if (err instanceof ApiError && err.code === ApiErrorCode.OWNER_ONLY) {
-        setFormError('Only the Shared Space owner can invite a partner.');
+        setFormError(t('settings.members.ownerOnly'));
         return;
       }
       setFormError(applyServerErrors(err, form.setError, ['email']));
@@ -60,27 +61,27 @@ function InviteForm({ hasPending }: { hasPending: boolean }) {
       <FormAlert message={formError} />
       {inviteUrl && (
         <div className="flex flex-col gap-space-sm">
-          <FormAlert tone="success" message="Invitation sent. You can also share this link directly:" />
+          <FormAlert tone="success" message={t('settings.members.sent')} />
           <div className="flex gap-space-sm">
-            <Input readOnly value={inviteUrl} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+            <Input readOnly value={inviteUrl} aria-label={t('settings.members.inviteLink')} onFocus={(e) => e.currentTarget.select()} />
             <Button type="button" variant="secondary" className="h-11" onClick={copy}>
               <Copy aria-hidden="true" />
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? t('settings.members.copied') : t('settings.members.copy')}
             </Button>
           </div>
         </div>
       )}
       <FormField
-        label="Partner's email"
+        label={t('settings.members.partnerEmail')}
         error={errors.email?.message}
-        hint={hasPending ? 'Sending a new invitation replaces the pending one.' : 'They get a link to join this Shared Space.'}
+        hint={hasPending ? t('settings.members.replaceHint') : t('settings.members.inviteHint')}
       >
-        <Input type="email" autoComplete="off" placeholder="partner@example.com" {...form.register('email')} />
+        <Input type="email" autoComplete="off" placeholder={t('common:partnerEmailPlaceholder')} {...form.register('email')} />
       </FormField>
       <div>
         <Button type="submit" disabled={invite.isPending}>
           <Mail aria-hidden="true" />
-          {invite.isPending ? 'Sending…' : hasPending ? 'Send new invitation' : 'Invite partner'}
+          {invite.isPending ? t('settings.members.sending') : hasPending ? t('settings.members.sendNew') : t('settings.members.invite')}
         </Button>
       </div>
     </form>
@@ -93,10 +94,11 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
   const isFull = members.length >= 2;
   const isOwner = me.role === 'OWNER';
   const revoke = useRevokeInvite();
+  const { t } = useTranslation(['households', 'common']);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
   return (
-    <SettingsSection title="Household members" description="Both partners have equal access to all Shared Space data.">
+    <SettingsSection title={t('settings.members.title')} description={t('settings.members.description')}>
       <ul className="flex flex-col gap-space-sm">
         {members.map((m) => (
           <li key={m.id} className="flex min-w-0 items-center gap-space-md">
@@ -104,10 +106,10 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-label-md text-on-surface">
                 {memberLabel(m)}
-                {m.userId === me.userId && <span className="text-on-surface-variant"> (you)</span>}
+                {m.userId === me.userId && <span className="text-on-surface-variant">{t('you')}</span>}
               </span>
               <span className="truncate text-body-sm text-on-surface-variant">
-                {PARTNER_SLOT_LABEL[m.partnerSlot]} · {m.email}
+                {partnerSlotLabel(m.partnerSlot)} · {m.email}
               </span>
             </div>
           </li>
@@ -116,8 +118,13 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
       {!isFull && pending && (
         <div className="flex flex-wrap items-center justify-between gap-space-sm rounded-base bg-surface-container-low px-space-md py-space-sm">
           <p className="text-body-sm text-on-surface-variant">
-            Invitation pending for <span className="font-medium text-on-surface">{pending.email}</span> — expires{' '}
-            {DATE.format(new Date(pending.expiresAt))}.
+            <Trans
+              t={t}
+              i18nKey="settings.members.pending"
+              // The expiry instant shown as a calendar date in the active language.
+              values={{ email: pending.email, date: formatCalendarDate(pending.expiresAt.slice(0, 10)) }}
+              components={{ strong: <span className="font-medium text-on-surface" /> }}
+            />
           </p>
           {isOwner && (
             <Button
@@ -130,11 +137,11 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
                 try {
                   await revoke.mutateAsync(pending.id);
                 } catch {
-                  setRevokeError("Couldn't cancel the invitation. Please try again.");
+                  setRevokeError(t('settings.members.cancelError'));
                 }
               }}
             >
-              {revoke.isPending ? 'Cancelling…' : 'Cancel invitation'}
+              {revoke.isPending ? t('settings.members.cancelling') : t('settings.members.cancel')}
             </Button>
           )}
         </div>
@@ -142,7 +149,7 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
       <FormAlert message={revokeError} />
       {!isFull && isOwner && <InviteForm hasPending={!!pending} />}
       {!isFull && !isOwner && (
-        <p className="text-body-sm text-on-surface-variant">Only the Shared Space owner can invite a partner.</p>
+        <p className="text-body-sm text-on-surface-variant">{t('settings.members.ownerOnly')}</p>
       )}
     </SettingsSection>
   );

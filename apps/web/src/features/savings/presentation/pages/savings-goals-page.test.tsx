@@ -39,19 +39,19 @@ describe('SavingsGoalsPage', () => {
     api({}, [savingsGoal({ splitPartner1Percent: 60 })]);
     renderRoute('/goals');
     const card = await screen.findByRole('article', { name: 'Emergency fund' });
-    expect(flat(card)).toContain('$ 375.000,00');
-    expect(flat(card)).toContain('of $ 1.000.000,00');
-    expect(card).toHaveTextContent('37,50 %');
-    expect(flat(card)).toMatch(/Remaining to save\s*\$ 625\.000,00/);
+    expect(flat(card)).toContain('ARS 375,000.00');
+    expect(flat(card)).toContain('of ARS 1,000,000.00');
+    expect(card).toHaveTextContent('37.50%');
+    expect(flat(card)).toMatch(/Remaining to save\s*ARS 625,000\.00/);
     // Actual per-partner amounts with member names, and the planned split label (#41).
-    expect(flat(card)).toMatch(/Alex Morgan\s*\$ 250\.000,00/);
-    expect(flat(card)).toMatch(/Maya Lopez\s*\$ 125\.000,00/);
+    expect(flat(card)).toMatch(/Alex Morgan\s*ARS 250,000\.00/);
+    expect(flat(card)).toMatch(/Maya Lopez\s*ARS 125,000\.00/);
     expect(card).toHaveTextContent('Split 60/40');
-    expect(within(card).getByRole('progressbar', { name: 'Emergency fund progress' })).toHaveAttribute('aria-valuetext', '37,50 % saved');
+    expect(within(card).getByRole('progressbar', { name: 'Emergency fund progress' })).toHaveAttribute('aria-valuetext', '37.50% saved');
 
-    expect(flat(screen.getByRole('region', { name: 'Total saved in goals' }))).toContain('$ 375.000,00');
-    expect(flat(screen.getByRole('region', { name: 'Total target' }))).toContain('$ 1.000.000,00');
-    expect(screen.getByRole('region', { name: 'Overall progress' })).toHaveTextContent('37,50 %');
+    expect(flat(screen.getByRole('region', { name: 'Total saved in goals' }))).toContain('ARS 375,000.00');
+    expect(flat(screen.getByRole('region', { name: 'Total target' }))).toContain('ARS 1,000,000.00');
+    expect(screen.getByRole('region', { name: 'Overall progress' })).toHaveTextContent('37.50%');
   });
 
   it('shows the real % above 100 with a capped bar, and sections Completed and collapsed Archived', async () => {
@@ -63,7 +63,7 @@ describe('SavingsGoalsPage', () => {
     renderRoute('/goals');
     const completed = await screen.findByRole('region', { name: /Completed/ });
     const sofa = within(completed).getByRole('article', { name: 'New sofa' });
-    expect(sofa).toHaveTextContent('112,50 %');
+    expect(sofa).toHaveTextContent('112.50%');
     expect(sofa).toHaveTextContent('Completed');
     expect(within(sofa).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
     // A completed goal never says its date passed.
@@ -111,7 +111,7 @@ describe('SavingsGoalsPage', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Vacation' }));
     expect(within(dialog).getByLabelText('Goal name')).toHaveValue('Vacation');
-    await userEvent.type(within(dialog).getByLabelText('Target amount (ARS)'), '1.500.000,50');
+    await userEvent.type(within(dialog).getByLabelText('Target amount (ARS)'), '1,500,000.50');
     await userEvent.click(within(dialog).getByRole('button', { name: '1 year' }));
     expect(within(dialog).getByLabelText('Target date')).not.toHaveValue('');
     await userEvent.click(within(dialog).getByLabelText('Custom %'));
@@ -155,7 +155,7 @@ describe('SavingsGoalsPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add contribution' }));
     expect(await within(dialog).findByText('Amount is required')).toBeInTheDocument();
 
-    await userEvent.type(within(dialog).getByLabelText('Amount (ARS)'), '50.000');
+    await userEvent.type(within(dialog).getByLabelText('Amount (ARS)'), '50,000');
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Maya Lopez' }));
     await userEvent.type(within(dialog).getByLabelText('Notes (optional)'), 'Bonus');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add contribution' }));
@@ -201,11 +201,11 @@ describe('SavingsGoalsPage', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Contributions: Emergency fund' });
     const list = await within(sheet).findByRole('list', { name: 'Contributions' });
     const rows = within(list).getAllByRole('listitem');
-    expect(flat(rows[0]!)).toMatch(/\$ 125\.000,00.*10 Nov 2026.*Alex Morgan/);
+    expect(flat(rows[0]!)).toMatch(/ARS 125,000\.00.*11\/10\/2026.*Alex Morgan/);
     expect(rows[0]).toHaveTextContent('November bonus');
-    expect(flat(rows[1]!)).toMatch(/\$ 250\.000,00.*1 Oct 2026.*Maya Lopez/);
+    expect(flat(rows[1]!)).toMatch(/ARS 250,000\.00.*10\/01\/2026.*Maya Lopez/);
 
-    await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Edit contribution of 10 Nov 2026' }));
+    await userEvent.click(within(rows[0]!).getByRole('button', { name: 'Edit contribution of 11/10/2026' }));
     const edit = await screen.findByRole('dialog', { name: 'Edit contribution' });
     const amount = within(edit).getByLabelText('Amount (ARS)');
     expect(amount).toHaveValue('125000.00');
@@ -220,7 +220,7 @@ describe('SavingsGoalsPage', () => {
       notes: 'November bonus',
     });
 
-    await userEvent.click(within(rows[1]!).getByRole('button', { name: 'Delete contribution of 1 Oct 2026' }));
+    await userEvent.click(within(rows[1]!).getByRole('button', { name: 'Delete contribution of 10/01/2026' }));
     const confirm = within(rows[1]!).getByRole('group', { name: 'Confirm delete' });
     expect(created(fetchMock, 'DELETE /api/savings-goals/g1/contributions/sc2')).toBe(0);
     await userEvent.click(within(confirm).getByRole('button', { name: 'Yes, delete' }));

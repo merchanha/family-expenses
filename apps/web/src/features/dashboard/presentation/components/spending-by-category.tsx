@@ -1,5 +1,6 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, type TooltipProps } from 'recharts';
 import type { CategorySpend } from '@tandem/shared';
+import { Trans, useTranslation } from 'react-i18next';
 import { formatMoney, formatPercent } from '@/lib/money';
 import { CategoryIcon } from '@/features/categories';
 import { plotValue, UNCOLORED_CATEGORY } from '@/features/dashboard/domain/chart-display';
@@ -29,6 +30,7 @@ function SliceTooltip({ active, payload, currency }: TooltipProps<number, string
  */
 export function SpendingByCategory({ items, totalExpenses, currency }: SpendingByCategoryProps) {
   const top = items[0];
+  const { t } = useTranslation('dashboard');
   const slices = items.map((item) => ({ item, value: plotValue(item.amount), color: item.category.color ?? UNCOLORED_CATEGORY }));
 
   return (
@@ -56,20 +58,20 @@ export function SpendingByCategory({ items, totalExpenses, currency }: SpendingB
         </ResponsiveContainer>
         {top && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-label-sm text-on-surface-variant uppercase">Top spent</span>
+            <span className="text-label-sm text-on-surface-variant uppercase">{t('spending.top')}</span>
             <span className="max-w-28 truncate font-headline text-headline-sm text-on-surface">{top.category.name}</span>
             <span className="tabular text-label-sm text-on-surface-variant">{formatPercent(top.sharePercent)}</span>
           </div>
         )}
       </div>
-      <ul aria-label="Spending by category" className="flex flex-col divide-y divide-hairline-subtle">
+      <ul aria-label={t('spending.list')} className="flex flex-col divide-y divide-hairline-subtle">
         {items.map((item) => (
           <li key={item.category.id} className="flex items-center gap-space-sm py-space-sm">
             <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: item.category.color ?? UNCOLORED_CATEGORY }} aria-hidden="true" />
             <CategoryIcon icon={item.category.icon} color={item.category.color} className="size-8 max-sm:hidden" />
             <span className="min-w-0 flex-1 truncate text-body-md text-on-surface">
               {item.category.name}
-              {!item.category.isActive && <span className="text-on-surface-variant"> (inactive)</span>}
+              {!item.category.isActive && <span className="text-on-surface-variant">{t('spending.inactive')}</span>}
             </span>
             <span className="tabular text-body-sm text-on-surface-variant">{formatPercent(item.sharePercent)}</span>
             <span className="tabular text-body-md text-on-surface">{formatMoney(item.amount, { currency })}</span>
@@ -77,7 +79,12 @@ export function SpendingByCategory({ items, totalExpenses, currency }: SpendingB
         ))}
       </ul>
       <p className="text-body-sm text-on-surface-variant">
-        Total expenses: <span className="tabular text-on-surface">{formatMoney(totalExpenses, { currency })}</span>
+        <Trans
+          t={t}
+          i18nKey="spending.total"
+          values={{ amount: formatMoney(totalExpenses, { currency }) }}
+          components={{ amount: <span className="tabular text-on-surface" /> }}
+        />
       </p>
     </div>
   );

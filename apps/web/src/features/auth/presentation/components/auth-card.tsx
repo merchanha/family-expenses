@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
@@ -14,12 +15,13 @@ interface AuthCardProps {
 
 function AuthTabs() {
   const { pathname, search } = useLocation();
+  const { t: tr } = useTranslation('auth');
   const tabs = [
-    { to: '/sign-in', label: 'Sign In' },
-    { to: '/create-account', label: 'Create Account' },
+    { to: '/sign-in', label: tr('tabs.signIn') },
+    { to: '/create-account', label: tr('tabs.createAccount') },
   ];
   return (
-    <nav aria-label="Account" className="mb-space-lg inline-flex self-start rounded-full bg-surface-container p-1">
+    <nav aria-label={tr('tabs.label')} className="mb-space-lg inline-flex self-start rounded-full bg-surface-container p-1">
       {tabs.map((t) => {
         const active = pathname === t.to;
         return (

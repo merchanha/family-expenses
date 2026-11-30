@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import { contributionFormDefaults, contributionFormSchema } from '@/features/savings/domain/contribution-form';
 import { contribution } from '@/test/fixtures';
 
 const TODAY = '2026-11-29';
 const schema = contributionFormSchema(TODAY);
 const base = { amount: '50.000', contributionDate: TODAY, contributorId: 'u1', notes: '' };
+
+// These cases type amounts the Spanish way (es-AR, the default language).
+beforeEach(() => setTestLanguage('es'));
 
 describe('contributionFormSchema', () => {
   it('normalises the amount and empties notes to null', () => {

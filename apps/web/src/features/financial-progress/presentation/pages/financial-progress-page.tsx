@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CalendarClock, ChartColumn } from 'lucide-react';
 import { ApiErrorCode, type ProgressWindow } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState } from '@/components/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,11 +17,7 @@ import { CategoryVariation } from '@/features/financial-progress/presentation/co
 import { ProgressKpis, ProgressKpisSkeleton } from '@/features/financial-progress/presentation/components/progress-kpis';
 import { TrendChart } from '@/features/financial-progress/presentation/components/trend-chart';
 
-const WINDOWS: { value: ProgressWindow; label: string }[] = [
-  { value: 'MOM', label: 'Month over Month' },
-  { value: '3M', label: '3 Months' },
-  { value: '6M', label: '6 Months' },
-];
+const WINDOWS: ProgressWindow[] = ['MOM', '3M', '6M'];
 
 function Panel({ id, title, description, aside, children }: { id: string; title: string; description?: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -44,6 +41,7 @@ export function FinancialProgressPage() {
   const { month } = useMonthFilter();
   const [partner] = usePartnerFilter();
   const [trendWindow, setTrendWindow] = useProgressWindow();
+  const { t } = useTranslation('progress');
   const query = useFinancialProgress({ year: month.year, month: month.month, window: trendWindow, partner });
   const label = monthLabel(month);
   const future = query.error instanceof ApiError && query.error.code === ApiErrorCode.FUTURE_PERIOD;
@@ -52,11 +50,11 @@ export function FinancialProgressPage() {
   return (
     <div className="flex flex-col gap-space-xl">
       <div className="flex flex-col gap-1">
-        <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">Financial Progress</h2>
+        <h2 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">{t('title')}</h2>
         <p className="text-body-md text-on-surface-variant">
           {data ? comparisonLabel(data.current, data.previous) : label}
-          {data?.isPartial ? ' · same days of each month' : ''}
-          {partner ? ' · filtered by who paid' : ''}
+          {data?.isPartial ? t('sameDays') : ''}
+          {partner ? t('filtered') : ''}
         </p>
       </div>
 
@@ -68,40 +66,40 @@ export function FinancialProgressPage() {
       ) : future ? (
         <EmptyState
           icon={CalendarClock}
-          title={`${label} hasn't started yet`}
-          description="Pick this month or an earlier one to compare it with the month before."
+          title={t('futureTitle', { month: label })}
+          description={t('futureHint')}
         />
       ) : query.isError && !data ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} title="Couldn't load Financial Progress" />
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} title={t('loadError')} />
       ) : data ? (
         <div className={cn('flex flex-col gap-space-xl transition-opacity', query.isPlaceholderData && 'opacity-60')} aria-busy={query.isFetching}>
           <ProgressKpis data={data} previousLabel={rangeLabel(data.previous)} />
 
           <Panel
             id="progress-trend"
-            title="Income vs Spend"
-            description="Per calendar month, ending with the selected month"
+            title={t('trend.title')}
+            description={t('trend.description')}
             aside={
-              <div role="group" aria-label="Trend window" className="flex rounded-base bg-surface-container p-0.5">
+              <div role="group" aria-label={t('windows.label')} className="flex rounded-base bg-surface-container p-0.5">
                 {WINDOWS.map((w) => (
                   <button
-                    key={w.value}
+                    key={w}
                     type="button"
-                    aria-pressed={trendWindow === w.value}
-                    onClick={() => setTrendWindow(w.value)}
+                    aria-pressed={trendWindow === w}
+                    onClick={() => setTrendWindow(w)}
                     className={cn(
                       'min-h-10 rounded-[6px] px-space-sm text-label-sm sm:px-space-md',
-                      trendWindow === w.value ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface',
+                      trendWindow === w ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface',
                     )}
                   >
-                    {w.label}
+                    {t(`windows.${w}`)}
                   </button>
                 ))}
               </div>
             }
           >
             {data.trend.length === 0 ? (
-              <EmptyState icon={ChartColumn} title="No months to show yet" />
+              <EmptyState icon={ChartColumn} title={t('trend.empty')} />
             ) : (
               <TrendChart trend={data.trend} currency={data.currency} />
             )}
@@ -109,8 +107,8 @@ export function FinancialProgressPage() {
 
           <Panel
             id="progress-categories"
-            title="Category Shifts"
-            description={`Expense categories, ${comparisonLabel(data.current, data.previous)}`}
+            title={t('categories.title')}
+            description={t('categories.description', { period: comparisonLabel(data.current, data.previous) })}
           >
             <CategoryVariation
               rows={data.categories}

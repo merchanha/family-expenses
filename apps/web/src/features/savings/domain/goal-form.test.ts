@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import { goalFormDefaults, goalFormSchema } from '@/features/savings/domain/goal-form';
 import { savingsGoal } from '@/test/fixtures';
 
 const base = { name: 'Trip', targetAmount: '1.234,50', targetDate: '', description: '', splitMode: 'DEFAULT' as const, splitPartner1Percent: '' };
+
+// These cases type amounts the Spanish way (es-AR, the default language).
+beforeEach(() => setTestLanguage('es'));
 
 describe('goalFormSchema', () => {
   it('normalises es-AR money to a string and maps empty optionals to null', () => {

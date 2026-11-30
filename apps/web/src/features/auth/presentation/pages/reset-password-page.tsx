@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiErrorCode, forgotPasswordSchema, PASSWORD_MIN_LENGTH, passwordSchema, z, type ForgotPasswordInput } from '@tandem/shared';
@@ -11,54 +11,56 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
 import { useRequestPasswordReset } from '@/features/auth/application/use-request-password-reset';
 import { useResetPassword } from '@/features/auth/application/use-reset-password';
 import { AuthCard } from '@/features/auth/presentation/components/auth-card';
 
-const TOO_MANY = { 429: 'Too many attempts. Wait a minute and try again.' };
-
 function BackToSignIn() {
+  const { t } = useTranslation(['auth', 'common']);
   return (
     <Link to="/sign-in" className="inline-flex items-center gap-1.5 text-label-md text-on-surface-variant hover:text-on-surface">
       <ArrowLeft className="size-4" aria-hidden="true" />
-      Return to Sign In
+      {t('reset.back')}
     </Link>
   );
 }
 
 function RequestResetForm() {
   const request = useRequestPasswordReset();
+  const { t } = useTranslation(['auth', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
-  const [sentMessage, setSentMessage] = useState<string | null>(null);
-  const form = useForm<ForgotPasswordInput>({ resolver: zodResolver(forgotPasswordSchema), defaultValues: { email: '' } });
+  const [sent, setSent] = useState(false);
+  const form = useForm<ForgotPasswordInput>({ resolver: localizedZodResolver(forgotPasswordSchema), defaultValues: { email: '' } });
   const { errors, isSubmitting } = form.formState;
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     try {
-      const res = await request.mutateAsync(values);
-      setSentMessage(res.message);
+      // The API's neutral confirmation is the same for any email; show our own translated copy.
+      await request.mutateAsync(values);
+      setSent(true);
     } catch (err) {
-      setFormError(applyServerErrors(err, form.setError, ['email'], TOO_MANY));
+      setFormError(applyServerErrors(err, form.setError, ['email'], { 429: t('reset.tooMany') }));
     }
   });
 
   return (
     <AuthCard
-      eyebrow="Identity verification"
-      title="Reset your password"
-      description="Enter your registered email address and we'll send you a secure, time-limited link to choose a new password."
+      eyebrow={t('reset.eyebrow')}
+      title={t('reset.requestTitle')}
+      description={t('reset.requestDescription')}
     >
-      {sentMessage ? (
-        <FormAlert tone="success" message={`${sentMessage} Check your inbox (and spam folder).`} />
+      {sent ? (
+        <FormAlert tone="success" message={t('reset.sent')} />
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-space-md">
           <FormAlert message={formError} />
-          <FormField label="Household Member Email" error={errors.email?.message}>
-            <Input type="email" autoComplete="email" placeholder="you@example.com" {...form.register('email')} />
+          <FormField label={t('reset.email')} error={errors.email?.message}>
+            <Input type="email" autoComplete="email" placeholder={t('common:emailPlaceholder')} {...form.register('email')} />
           </FormField>
           <Button type="submit" size="lg" className="h-12 text-label-md" disabled={isSubmitting || request.isPending}>
-            {request.isPending ? 'Sending…' : 'Send Reset Link'}
+            {request.isPending ? t('reset.sending') : t('reset.send')}
             {!request.isPending && <ArrowRight aria-hidden="true" />}
           </Button>
         </form>
@@ -70,15 +72,16 @@ function RequestResetForm() {
 
 const newPasswordSchema = z
   .object({ password: passwordSchema, confirmPassword: z.string() })
-  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'validation:custom.passwordsMismatch' });
 type NewPasswordForm = z.infer<typeof newPasswordSchema>;
 
 function ChooseNewPasswordForm({ token }: { token: string }) {
   const reset = useResetPassword();
+  const { t } = useTranslation(['auth', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
   const [invalidLink, setInvalidLink] = useState(false);
   const form = useForm<NewPasswordForm>({
-    resolver: zodResolver(newPasswordSchema),
+    resolver: localizedZodResolver(newPasswordSchema),
     defaultValues: { password: '', confirmPassword: '' },
   });
   const { errors, isSubmitting } = form.formState;
@@ -92,16 +95,16 @@ function ChooseNewPasswordForm({ token }: { token: string }) {
         setInvalidLink(true);
         return;
       }
-      setFormError(applyServerErrors(err, form.setError, ['password'], TOO_MANY));
+      setFormError(applyServerErrors(err, form.setError, ['password'], { 429: t('reset.tooMany') }));
     }
   });
 
   if (reset.isSuccess) {
     return (
-      <AuthCard title="Password updated" description="Your password was changed and your other sessions were signed out.">
+      <AuthCard title={t('reset.doneTitle')} description={t('reset.doneDescription')}>
         <Button asChild size="lg" className="h-12 text-label-md">
           <Link to="/sign-in">
-            Sign In <ArrowRight aria-hidden="true" />
+            {t('reset.signIn')} <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
       </AuthCard>
@@ -109,25 +112,29 @@ function ChooseNewPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <AuthCard eyebrow="Identity verification" title="Choose a new password" description="Pick a new password for your Tandem account.">
+    <AuthCard eyebrow={t('reset.eyebrow')} title={t('reset.chooseTitle')} description={t('reset.chooseDescription')}>
       {invalidLink ? (
         <div className="flex flex-col gap-space-md">
-          <FormAlert message="This reset link is invalid or has expired." />
+          <FormAlert message={t('reset.invalidLink')} />
           <Button asChild variant="secondary" size="lg">
-            <Link to="/reset-password">Request a new link</Link>
+            <Link to="/reset-password">{t('reset.requestNew')}</Link>
           </Button>
         </div>
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-space-md">
           <FormAlert message={formError} />
-          <FormField label="New password" error={errors.password?.message} hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}>
+          <FormField
+            label={t('reset.newPassword')}
+            error={errors.password?.message}
+            hint={t('reset.passwordHint', { min: PASSWORD_MIN_LENGTH })}
+          >
             <PasswordInput autoComplete="new-password" {...form.register('password')} />
           </FormField>
-          <FormField label="Confirm new password" error={errors.confirmPassword?.message}>
+          <FormField label={t('reset.confirmPassword')} error={errors.confirmPassword?.message}>
             <PasswordInput autoComplete="new-password" {...form.register('confirmPassword')} />
           </FormField>
           <Button type="submit" size="lg" className="h-12 text-label-md" disabled={isSubmitting || reset.isPending}>
-            {reset.isPending ? 'Saving…' : 'Set New Password'}
+            {reset.isPending ? t('reset.saving') : t('reset.submit')}
           </Button>
         </form>
       )}

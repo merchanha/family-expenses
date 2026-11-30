@@ -1,3 +1,6 @@
+import { i18n } from '@/lib/i18n';
+import { shortMonthName } from '@/lib/month';
+
 /**
  * Calendar-date helpers for savings goals (PO #41/#42). Date math only: nothing here touches money,
  * progress or forecasts (#43). Dates are `YYYY-MM-DD` calendar dates, never instants.
@@ -35,10 +38,9 @@ function dayNumber({ year, month, day }: CalendarDate): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
-/** "Jul 2027" */
+/** "jul 2027" / "Jul 2027" in the active language. */
 function shortMonthYear({ year, month }: CalendarDate): string {
-  const name = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
-  return `${name} ${year}`;
+  return `${shortMonthName(month)} ${year}`;
 }
 
 /** Whole calendar months from `from` to `to` (a month counts once its day is reached). */
@@ -47,7 +49,7 @@ function fullMonthsBetween(from: CalendarDate, to: CalendarDate): number {
 }
 
 export interface TargetDateDisplay {
-  /** "Target Jul 2027 · 8 months left", "Target Dec 2026 · 12 days left", "Target date passed". */
+  /** "Meta: jul 2027 · faltan 8 meses" / "Target Jul 2027 · 8 months left", "Target date passed". */
   label: string;
   passed: boolean;
 }
@@ -60,12 +62,12 @@ export function targetDateDisplay(targetDate: string | null, today: string, comp
   if (!targetDate) return null;
   const target = parseIso(targetDate);
   const now = parseIso(today);
-  const base = `Target ${shortMonthYear(target)}`;
+  const base = i18n.t('savings:target.base', { month: shortMonthYear(target) });
   if (completed) return { label: base, passed: false };
   const days = dayNumber(target) - dayNumber(now);
-  if (days < 0) return { label: 'Target date passed', passed: true };
-  if (days === 0) return { label: `${base} · due today`, passed: false };
+  if (days < 0) return { label: i18n.t('savings:target.passed'), passed: true };
+  if (days === 0) return { label: i18n.t('savings:target.dueToday', { base }), passed: false };
   const months = fullMonthsBetween(now, target);
-  if (months < 1) return { label: `${base} · ${days} day${days === 1 ? '' : 's'} left`, passed: false };
-  return { label: `${base} · ${months} month${months === 1 ? '' : 's'} left`, passed: false };
+  if (months < 1) return { label: i18n.t('savings:target.daysLeft', { base, count: days }), passed: false };
+  return { label: i18n.t('savings:target.monthsLeft', { base, count: months }), passed: false };
 }

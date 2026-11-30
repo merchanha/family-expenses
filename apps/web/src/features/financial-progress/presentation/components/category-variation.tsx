@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CategoryComparison } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/empty-state';
 import { MoneyAmount } from '@/components/money-amount';
 import { formatMoney } from '@/lib/money';
@@ -15,13 +16,14 @@ interface CategoryVariationProps {
   previousLabel: string;
 }
 
-const FILTERS: { value: VarianceFilter; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'INCREASES', label: 'Increases' },
-  { value: 'DECREASES', label: 'Decreases' },
+const FILTERS: { value: VarianceFilter; label: 'all' | 'increases' | 'decreases' }[] = [
+  { value: 'ALL', label: 'all' },
+  { value: 'INCREASES', label: 'increases' },
+  { value: 'DECREASES', label: 'decreases' },
 ];
 
 function VarianceCell({ row, currency }: { row: CategoryComparison; currency: string }) {
+  const { t } = useTranslation('common');
   const d = directionOf(row.varianceAmount);
   const amount = `${d === 'up' ? '+' : d === 'down' ? '−' : ''}${formatMoney(unsigned(row.varianceAmount), { currency })}`;
   return (
@@ -29,7 +31,7 @@ function VarianceCell({ row, currency }: { row: CategoryComparison; currency: st
       <span className="tabular text-on-surface">{amount}</span>
       <ChangeBadge
         value={row.variancePercent}
-        label={row.variancePercent === null ? 'Not available' : signedPercent(row.variancePercent)}
+        label={row.variancePercent === null ? t('notAvailable') : signedPercent(row.variancePercent)}
         higherIsBetter={false}
       />
     </span>
@@ -40,10 +42,11 @@ function VarianceCell({ row, currency }: { row: CategoryComparison; currency: st
 export function CategoryVariation({ rows, currency, currentLabel, previousLabel }: CategoryVariationProps) {
   const [filter, setFilter] = useState<VarianceFilter>('ALL');
   const visible = filterCategories(rows, filter);
+  const { t } = useTranslation('progress');
 
   return (
     <div className="flex flex-col gap-space-md">
-      <div role="group" aria-label="Filter categories" className="flex flex-wrap gap-space-xs">
+      <div role="group" aria-label={t('categories.filterLabel')} className="flex flex-wrap gap-space-xs">
         {FILTERS.map((f) => (
           <button
             key={f.value}
@@ -57,26 +60,29 @@ export function CategoryVariation({ rows, currency, currentLabel, previousLabel 
                 : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low',
             )}
           >
-            {f.label}
+            {t(`categories.${f.label}`)}
             {f.value === 'ALL' && <span className="tabular"> ({rows.length})</span>}
           </button>
         ))}
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="No expenses in either period" description="Category shifts appear once there is spending to compare." />
+        <EmptyState title={t('categories.emptyBoth')} description={t('categories.emptyBothHint')} />
       ) : visible.length === 0 ? (
-        <EmptyState title={filter === 'INCREASES' ? 'No category went up' : 'No category went down'} description="Try another filter." />
+        <EmptyState
+          title={filter === 'INCREASES' ? t('categories.noneUp') : t('categories.noneDown')}
+          description={t('categories.tryAnother')}
+        />
       ) : (
         <>
           {/* md+: table. Below md: stacked rows (apps/web/CLAUDE.md §17). */}
           <table className="hidden w-full text-body-md md:table">
             <thead>
               <tr className="border-b border-hairline text-left text-label-sm text-on-surface-variant uppercase">
-                <th scope="col" className="py-space-sm font-medium">Expense category</th>
+                <th scope="col" className="py-space-sm font-medium">{t('categories.category')}</th>
                 <th scope="col" className="py-space-sm text-right font-medium">{currentLabel}</th>
                 <th scope="col" className="py-space-sm text-right font-medium">{previousLabel}</th>
-                <th scope="col" className="py-space-sm text-right font-medium">Variance ($ / %)</th>
+                <th scope="col" className="py-space-sm text-right font-medium">{t('categories.variance')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline-subtle">
@@ -87,7 +93,7 @@ export function CategoryVariation({ rows, currency, currentLabel, previousLabel 
                       <CategoryIcon icon={row.category.icon} color={row.category.color} className="size-8" />
                       <span className="text-on-surface">
                         {row.category.name}
-                        {!row.category.isActive && <span className="text-on-surface-variant"> (inactive)</span>}
+                        {!row.category.isActive && <span className="text-on-surface-variant">{t('categories.inactive')}</span>}
                       </span>
                     </span>
                   </th>
@@ -105,7 +111,7 @@ export function CategoryVariation({ rows, currency, currentLabel, previousLabel 
             </tbody>
           </table>
 
-          <ul className="flex flex-col divide-y divide-hairline-subtle md:hidden" aria-label="Category shifts">
+          <ul className="flex flex-col divide-y divide-hairline-subtle md:hidden" aria-label={t('categories.list')}>
             {visible.map((row) => (
               <li key={row.category.id} className="flex flex-col gap-space-xs py-space-sm">
                 <span className="flex items-center gap-space-sm">

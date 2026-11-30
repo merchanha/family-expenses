@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Eraser, MessageCircleQuestion, Sparkles } from 'lucide-react';
 import { AI_QUESTION_MAX_LENGTH } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form-alert';
 import { Button } from '@/components/ui/button';
-import { aiErrorMessage, STARTER_QUESTIONS } from '@/features/ai-insights/domain/ai-display';
+import { aiErrorMessage, starterQuestions } from '@/features/ai-insights/domain/ai-display';
 import type { ChatMessage } from '@/features/ai-insights/domain/types';
 import { AiDisclaimer } from '@/features/ai-insights/presentation/components/ai-disclaimer';
 import { AiPanel, CopilotMark } from '@/features/ai-insights/presentation/components/ai-panel';
@@ -29,6 +30,7 @@ interface CopilotChatProps {
 /** Tandem Co-pilot Q&A (PO #49, #53c). Answers are plain text; nothing here can change data. */
 export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, error, blockedReason, allowance, timeZone }: CopilotChatProps) {
   const [question, setQuestion] = useState('');
+  const { t } = useTranslation('ai');
   const inputId = useId();
   const counterId = useId();
   const logRef = useRef<HTMLDivElement>(null);
@@ -62,8 +64,8 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
 
   return (
     <AiPanel
-      title="Tandem Co-pilot"
-      description={`Ask about your recorded finances in ${monthLabel}`}
+      title={t('chat.title')}
+      description={t('chat.description', { month: monthLabel })}
       icon={
         <CopilotMark>
           <Sparkles className="size-4" />
@@ -73,7 +75,7 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
         messages.length > 0 && (
           <Button variant="ghost" size="sm" onClick={onClear} disabled={isPending}>
             <Eraser aria-hidden="true" />
-            Clear chat
+            {t('chat.clear')}
           </Button>
         )
       }
@@ -81,20 +83,20 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
       <div
         ref={logRef}
         role="log"
-        aria-label="Conversation"
+        aria-label={t('chat.log')}
         aria-live="polite"
         className="flex max-h-[28rem] min-h-40 flex-col gap-space-md overflow-y-auto rounded-base bg-surface-container-low p-space-md"
       >
         {messages.length === 0 && !isPending && (
           <p className="flex items-center gap-space-sm text-body-md text-on-surface-variant">
             <MessageCircleQuestion className="size-5 shrink-0" aria-hidden="true" />
-            Ask a question about your income, spending, budgets or goals.
+            {t('chat.empty')}
           </p>
         )}
         {messages.map((m) =>
           m.role === 'user' ? (
             <div key={m.id} className="ml-auto max-w-[85%] rounded-lg bg-secondary-fixed px-space-md py-space-sm text-body-md text-on-secondary-fixed">
-              <span className="sr-only">You: </span>
+              <span className="sr-only">{t('chat.you')}</span>
               <p className="whitespace-pre-line break-words">{m.content}</p>
             </div>
           ) : (
@@ -105,21 +107,21 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
                 m.refused ? 'border-outline-variant bg-surface-container text-on-surface-variant' : 'border-hairline bg-surface-container-lowest',
               )}
             >
-              <p className="mb-1 text-label-sm text-on-surface-variant">{m.refused ? 'Co-pilot · couldn’t answer that' : 'Co-pilot'}</p>
+              <p className="mb-1 text-label-sm text-on-surface-variant">{m.refused ? t('chat.refused') : t('chat.copilot')}</p>
               <AiText text={m.content} className={cn('break-words', m.refused && 'text-on-surface-variant')} />
             </div>
           ),
         )}
         {isPending && (
           <p role="status" className="mr-auto animate-pulse text-body-md text-on-surface-variant">
-            Co-pilot is reading your data…
+            {t('chat.thinking')}
           </p>
         )}
       </div>
 
       {messages.length === 0 && (
-        <div className="flex flex-wrap gap-space-sm" role="group" aria-label="Suggested questions">
-          {STARTER_QUESTIONS.map((q) => (
+        <div className="flex flex-wrap gap-space-sm" role="group" aria-label={t('chat.suggested')}>
+          {starterQuestions().map((q) => (
             <Button key={q} variant="secondary" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left" disabled={blocked || isPending} onClick={() => void ask(q)}>
               {q}
             </Button>
@@ -133,7 +135,7 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
 
       <form onSubmit={submit} className="flex flex-col gap-1">
         <label htmlFor={inputId} className="sr-only">
-          Ask Tandem Co-pilot
+          {t('chat.inputLabel')}
         </label>
         <div className="flex items-end gap-space-sm">
           <textarea
@@ -143,19 +145,19 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={onKeyDown}
             disabled={blocked}
-            placeholder="Ask about your spending, budgets or goals…"
+            placeholder={t('chat.placeholder')}
             aria-describedby={counterId}
             aria-invalid={tooLong || undefined}
             className="min-h-11 w-full resize-none rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-base text-on-surface outline-none placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-negative-border md:text-sm"
           />
-          <Button type="submit" size="icon" aria-label="Send question" disabled={!canSend} className="shrink-0">
+          <Button type="submit" size="icon" aria-label={t('chat.send')} disabled={!canSend} className="shrink-0">
             <ArrowUp aria-hidden="true" />
           </Button>
         </div>
         <div className="flex flex-wrap justify-between gap-x-space-md text-body-sm text-on-surface-variant">
           <span id={counterId} className={cn('tabular', tooLong && 'text-negative')}>
             {trimmed.length}/{AI_QUESTION_MAX_LENGTH}
-            {tooLong && ' — shorten your question'}
+            {tooLong && t('chat.tooLong')}
           </span>
           {allowance && <span>{allowance}</span>}
         </div>

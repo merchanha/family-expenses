@@ -1,0 +1,73 @@
+import type { common as es } from '../es/common';
+import type { Messages } from '../../types';
+
+export const common: Messages<typeof es> = {
+  brand: 'Tandem Finance',
+  notAvailable: 'Not available',
+  dayRange: {
+    sameDay: '{{month}} {{day}}',
+    sameMonth: '{{month}} {{from}}–{{to}}',
+    crossMonth: '{{fromMonth}} {{fromDay}} – {{toMonth}} {{toDay}}',
+  },
+  shared: 'Shared',
+  emailPlaceholder: 'you@example.com',
+  partnerEmailPlaceholder: 'partner@example.com',
+  loading: 'Loading…',
+  loadMore: 'Load more',
+  transactionType: { EXPENSE: 'Expense', INCOME: 'Income' },
+  loadingPage: 'Loading page',
+  actions: {
+    tryAgain: 'Try again',
+    cancel: 'Cancel',
+    save: 'Save',
+    saving: 'Saving…',
+    close: 'Close',
+    dismiss: 'Dismiss',
+    edit: 'Edit',
+    delete: 'Delete',
+    remove: 'Remove',
+    back: 'Back',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+  },
+  states: {
+    couldNotLoad: "Couldn't load this",
+  },
+  nav: {
+    main: 'Main',
+    navigation: 'Navigation',
+    navigationDescription: 'Tandem Finance main navigation',
+    open: 'Open navigation',
+    dashboard: 'Dashboard',
+    transactions: 'Transactions',
+    categories: 'Categories & Budgets',
+    progress: 'Financial Progress',
+    goals: 'Savings Goals',
+    insights: 'AI Insights',
+    insightsBadge: 'AI',
+    notifications: 'Notifications',
+    notificationsTitle: 'Notifications & Alerts',
+    settings: 'Settings & Household',
+    newExpense: 'New Expense',
+  },
+  monthPicker: {
+    group: 'Month',
+    previous: 'Previous month',
+    next: 'Next month',
+    backToCurrent: 'Back to this month',
+    currentLabel: '{{label}} (this month)',
+    otherLabel: '{{label}}. Back to this month',
+  },
+  flash: {
+    dismiss: 'Dismiss notice',
+  },
+  notFound: {
+    title: 'Page not found',
+    back: 'Back to dashboard',
+  },
+  language: {
+    label: 'Language',
+    es: 'Español',
+    en: 'English',
+  },
+};

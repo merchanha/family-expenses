@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { ArrowDownLeft, ArrowUpRight, Check, CirclePlus, Pencil } from 'lucide-react';
 import { ApiErrorCode, type Transaction, type TransactionType } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
-import { actionErrorMessage, applyServerErrors } from '@/lib/form-errors';
+import { actionErrorMessage, apiErrorMessage, applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
 import { todayIso } from '@/lib/month';
 import { cn } from '@/lib/utils';
 import { useCategories } from '@/features/categories';
@@ -20,7 +21,7 @@ import {
   useDeleteTransaction,
   useUpdateTransaction,
 } from '@/features/transactions/application/use-transaction-mutations';
-import { TYPE_LABEL, whoPaidOptions } from '@/features/transactions/domain/transaction-display';
+import { typeLabel, whoPaidOptions } from '@/features/transactions/domain/transaction-display';
 import {
   changedFields,
   emptyFormValues,
@@ -70,6 +71,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
+  const { t } = useTranslation(['transactions', 'categories', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addAnother, setAddAnother] = useState(false);
@@ -77,7 +79,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
   const ids = { amount: useId(), category: useId(), date: useId() };
 
   const form = useForm<TransactionFormValues, unknown, TransactionFormOutput>({
-    resolver: zodResolver(transactionFormSchema),
+    resolver: localizedZodResolver(transactionFormSchema),
     defaultValues: emptyFormValues(defaultType, today, user.id),
   });
   const { errors, isSubmitting } = form.formState;
@@ -101,7 +103,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
   const current = transaction?.category;
   const categoryOptions =
     current && current.type === type && !options.some((c) => c.id === current.id)
-      ? [...options, { id: current.id, name: `${current.name} (inactive)` }]
+      ? [...options, { id: current.id, name: t('categories:inactiveSuffix', { name: current.name }) }]
       : options;
 
   const payers = whoPaidOptions(household.data?.members ?? [], memberLabel);
@@ -131,16 +133,16 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 422 && err.code && CATEGORY_CODES.includes(err.code)) {
-        form.setError('categoryId', { type: 'server', message: err.message });
+        form.setError('categoryId', { type: 'server', message: apiErrorMessage(err) });
         return;
       }
       if (err instanceof ApiError && err.status === 422 && err.code === ApiErrorCode.PAID_BY_NOT_MEMBER) {
-        form.setError('paidById', { type: 'server', message: err.message });
+        form.setError('paidById', { type: 'server', message: apiErrorMessage(err) });
         return;
       }
       setFormError(
         applyServerErrors(err, form.setError, FIELDS, {
-          404: 'This transaction no longer exists. It may have been deleted by your partner.',
+          404: t('form.notFound'),
         }),
       );
     }
@@ -170,37 +172,37 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
         <DialogHeader>
           <DialogTitle className="flex items-center gap-space-sm">
             <TitleIcon className="size-5" aria-hidden="true" />
-            {editing ? 'Edit Transaction' : 'Add Transaction'}
+            {editing ? t('form.editTitle') : t('form.addTitle')}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {editing ? 'Change or delete this transaction.' : 'Record a shared expense or income.'} Tip: ⌘K or Ctrl+K opens this from anywhere.
+            {editing ? t('form.editDescription') : t('form.addDescription')} {t('form.shortcutTip')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-space-lg">
           <FormAlert message={formError} />
-          {savedCount > 0 && <FormAlert tone="success" message={`Saved ${savedCount} transaction${savedCount === 1 ? '' : 's'}. Add the next one.`} />}
+          {savedCount > 0 && <FormAlert tone="success" message={t('form.saved', { count: savedCount })} />}
 
-          <div role="radiogroup" aria-label="Transaction type" className="grid grid-cols-2 gap-1 rounded-md bg-surface-container-low p-1">
-            {(['EXPENSE', 'INCOME'] as const).map((t) => {
-              const Icon = TYPE_ICON[t];
-              const selected = type === t;
+          <div role="radiogroup" aria-label={t('form.type')} className="grid grid-cols-2 gap-1 rounded-md bg-surface-container-low p-1">
+            {(['EXPENSE', 'INCOME'] as const).map((option) => {
+              const Icon = TYPE_ICON[option];
+              const selected = type === option;
               return (
                 <button
-                  key={t}
+                  key={option}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  onClick={() => setType(t)}
+                  onClick={() => setType(option)}
                   className={cn(
                     'flex min-h-10 items-center justify-center gap-1.5 rounded-base text-label-md transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                     selected
-                      ? cn('bg-surface-container-lowest shadow-level-1', t === 'EXPENSE' ? 'text-danger-text' : 'text-positive-text')
+                      ? cn('bg-surface-container-lowest shadow-level-1', option === 'EXPENSE' ? 'text-danger-text' : 'text-positive-text')
                       : 'text-on-surface-variant hover:text-on-surface',
                   )}
                 >
                   <Icon className="size-4" aria-hidden="true" />
-                  {TYPE_LABEL[t]}
+                  {typeLabel(option)}
                 </button>
               );
             })}
@@ -208,7 +210,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
 
           <div className="flex flex-col items-center gap-1 rounded-lg bg-surface-container-low px-space-md py-space-lg">
             <label htmlFor={ids.amount} className="text-label-sm text-on-surface-variant uppercase">
-              Transaction amount
+              {t('form.amount')}
             </label>
             <div className="flex items-baseline gap-space-sm">
               <span className="font-headline text-headline-md text-on-surface-variant" aria-hidden="true">
@@ -218,7 +220,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                 id={ids.amount}
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="0,00"
+                placeholder={t('form.amountPlaceholder')}
                 aria-invalid={errors.amount ? true : undefined}
                 aria-describedby={errors.amount ? `${ids.amount}-error` : `${ids.amount}-hint`}
                 className="w-full max-w-60 bg-transparent text-center font-headline text-stat-lg-mobile text-on-surface tabular outline-none placeholder:text-on-surface-variant/40 md:text-stat-lg"
@@ -231,14 +233,14 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
               </p>
             ) : (
               <p id={`${ids.amount}-hint`} className="text-body-sm text-on-surface-variant">
-                ARS · e.g. 1.234,50
+                {t('form.amountHint')}
               </p>
             )}
           </div>
 
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-label-sm text-on-surface-variant uppercase">
-              {type === 'EXPENSE' ? 'Who paid for this?' : 'Who received it?'}
+              {type === 'EXPENSE' ? t('form.whoPaid') : t('form.whoReceived')}
             </legend>
             <div className="grid grid-cols-3 gap-space-sm">
               {payers.map((p) => {
@@ -274,14 +276,14 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
             {errors.paidById && <p className="text-body-sm text-danger-text">{errors.paidById.message}</p>}
           </fieldset>
 
-          <FormField label="Description" error={errors.description?.message}>
-            <Input autoComplete="off" maxLength={200} placeholder="e.g. Supermarket" {...form.register('description')} />
+          <FormField label={t('form.description')} error={errors.description?.message}>
+            <Input autoComplete="off" maxLength={200} placeholder={t('form.descriptionPlaceholder')} {...form.register('description')} />
           </FormField>
 
           <div className="grid gap-space-md sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={ids.category} className="text-label-md text-on-surface">
-                Category
+                {t('form.category')}
               </label>
               <select
                 id={ids.category}
@@ -294,7 +296,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                 )}
                 {...form.register('categoryId')}
               >
-                <option value="">{categories.isPending ? 'Loading…' : 'Choose a category'}</option>
+                <option value="">{categories.isPending ? t('common:loading') : t('form.chooseCategory')}</option>
                 {categoryOptions.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -306,18 +308,18 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                   {errors.categoryId.message}
                 </p>
               )}
-              {categories.isError && <p className="text-body-sm text-danger-text">Couldn't load categories.</p>}
+              {categories.isError && <p className="text-body-sm text-danger-text">{t('form.categoriesError')}</p>}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-space-sm">
                 <label htmlFor={ids.date} className="text-label-md text-on-surface">
-                  Date
+                  {t('form.date')}
                 </label>
                 <span className="flex gap-1">
                   {[
-                    { label: 'Today', value: today },
-                    { label: 'Yesterday', value: yesterday(today) },
+                    { label: t('form.today'), value: today },
+                    { label: t('form.yesterday'), value: yesterday(today) },
                   ].map((d) => (
                     <button
                       key={d.label}
@@ -345,7 +347,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
             </div>
           </div>
 
-          <FormField label="Notes (optional)" error={errors.notes?.message}>
+          <FormField label={t('form.notes')} error={errors.notes?.message}>
             <textarea
               rows={2}
               maxLength={1000}
@@ -357,7 +359,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
           <div className="-mx-space-lg -mb-space-lg flex flex-col gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:items-center sm:justify-between">
             {editing ? (
               <Button type="button" variant="destructive" onClick={onDelete} disabled={remove.isPending}>
-                {remove.isPending ? 'Deleting…' : confirmDelete ? 'Confirm delete' : 'Delete'}
+                {remove.isPending ? t('form.deleting') : confirmDelete ? t('form.confirmDelete') : t('form.delete')}
               </Button>
             ) : (
               <label className="flex min-h-10 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
@@ -367,16 +369,16 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                   checked={addAnother}
                   onChange={(e) => setAddAnother(e.target.checked)}
                 />
-                Add another afterwards
+                {t('form.addAnother')}
               </label>
             )}
             <div className="flex flex-col-reverse gap-space-sm sm:flex-row">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('common:actions.cancel')}
               </Button>
               <Button type="submit" disabled={pending}>
                 <Check aria-hidden="true" />
-                {pending ? 'Saving…' : editing ? 'Save changes' : 'Save Transaction'}
+                {pending ? t('common:actions.saving') : editing ? t('form.saveChanges') : t('form.save')}
               </Button>
             </div>
           </div>

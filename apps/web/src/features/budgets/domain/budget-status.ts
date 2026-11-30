@@ -1,4 +1,5 @@
 import type { BudgetStatus } from '@tandem/shared';
+import { i18n } from '@/lib/i18n';
 
 /**
  * Budget status display (BUSINESS_RULES §3, PO decisions #18/#21). The band always comes from
@@ -19,30 +20,26 @@ export interface BudgetStatusDisplay {
   bar: string;
 }
 
-const DISPLAY: Record<BudgetStatus | 'NONE', BudgetStatusDisplay> = {
+const DISPLAY: Record<BudgetStatus | 'NONE', Omit<BudgetStatusDisplay, 'label'>> = {
   WITHIN: {
-    label: 'Within budget',
     tone: 'positive',
     text: 'text-positive-text',
     badge: 'bg-positive-container text-positive-text',
     bar: 'bg-positive',
   },
   APPROACHING: {
-    label: 'Approaching (80%+)',
     tone: 'warning',
     text: 'text-warning-text',
     badge: 'bg-warning-container text-warning-text',
     bar: 'bg-warning',
   },
   EXCEEDED: {
-    label: 'Exceeded',
     tone: 'negative',
     text: 'text-danger-text',
     badge: 'bg-negative-container text-danger-text',
     bar: 'bg-negative',
   },
   NONE: {
-    label: 'No budget',
     tone: 'neutral',
     text: 'text-on-surface-variant',
     badge: 'bg-surface-container text-on-surface-variant',
@@ -52,5 +49,6 @@ const DISPLAY: Record<BudgetStatus | 'NONE', BudgetStatusDisplay> = {
 
 /** `null` status = no budget set → neutral. */
 export function budgetStatusDisplay(status: BudgetStatus | null): BudgetStatusDisplay {
-  return DISPLAY[status ?? 'NONE'];
+  const key = status ?? 'NONE';
+  return { ...DISPLAY[key], label: i18n.t(`budgets:status.${key}`) };
 }

@@ -1,10 +1,16 @@
 import type { TransactionType } from '@tandem/shared';
+import { i18n } from '@/lib/i18n';
 
-export const TYPE_LABEL: Record<TransactionType, string> = { EXPENSE: 'Expense', INCOME: 'Income' };
-export const TYPE_PLURAL: Record<TransactionType, string> = { EXPENSE: 'Expense categories', INCOME: 'Income categories' };
+/** "Gasto" / "Expense" in the active language. */
+export function typeLabel(type: TransactionType): string {
+  return i18n.t(`common:transactionType.${type}`);
+}
 
-/** "Used by 3 transactions" / "Not used yet". */
+export function typePluralLabel(type: TransactionType): string {
+  return i18n.t(`categories:typePlural.${type}`);
+}
+
+/** "Usada en 3 movimientos" / "Used by 3 transactions" / "Not used yet". */
 export function usageLabel(count: number): string {
-  if (count === 0) return 'Not used yet';
-  return `Used by ${count} transaction${count === 1 ? '' : 's'}`;
+  return i18n.t('categories:usage', { count });
 }

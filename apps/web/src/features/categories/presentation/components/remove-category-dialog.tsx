@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Category } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form-alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +18,7 @@ interface RemoveCategoryDialogProps {
  */
 export function RemoveCategoryDialog({ category, onOpenChange }: RemoveCategoryDialogProps) {
   const remove = useDeleteCategory();
+  const { t } = useTranslation(['categories', 'common']);
   const [error, setError] = useState<string | null>(null);
   const used = (category?.transactionCount ?? 0) > 0;
 
@@ -41,20 +43,18 @@ export function RemoveCategoryDialog({ category, onOpenChange }: RemoveCategoryD
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{used ? `Deactivate ${category?.name}?` : `Delete ${category?.name}?`}</DialogTitle>
+          <DialogTitle>{used ? t('remove.deactivateTitle', { name: category?.name }) : t('remove.deleteTitle', { name: category?.name })}</DialogTitle>
           <DialogDescription>
-            {used
-              ? 'This category has transactions, so it will be deactivated instead of deleted. Past transactions keep it; you just can’t pick it for new ones. You can reactivate it later.'
-              : 'Nothing uses this category yet, so it will be deleted.'}
+            {used ? t('remove.deactivateDescription') : t('remove.deleteDescription')}
           </DialogDescription>
         </DialogHeader>
         <FormAlert message={error} />
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
           <Button variant="destructive" onClick={confirm} disabled={remove.isPending}>
-            {remove.isPending ? 'Working…' : used ? 'Deactivate' : 'Delete'}
+            {remove.isPending ? t('remove.working') : used ? t('remove.deactivate') : t('remove.delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

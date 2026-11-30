@@ -1,5 +1,6 @@
 import { Archive, ArchiveRestore, CalendarClock, CheckCircle2, History, MoreHorizontal, Pencil, PiggyBank, PlusCircle, Trash2 } from 'lucide-react';
 import type { SavingsGoal } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { MoneyAmount } from '@/components/money-amount';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -33,6 +34,7 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
   const archived = goal.status === 'ARCHIVED';
   const target = targetDateDisplay(goal.targetDate, today, completed);
   const canDelete = goal.contributionCount === 0;
+  const { t } = useTranslation('savings');
 
   return (
     <article
@@ -53,32 +55,32 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`More actions for ${goal.name}`} className="-mt-1 -mr-2 shrink-0">
+            <Button variant="ghost" size="icon" aria-label={t('card.moreActions', { name: goal.name })} className="-mt-1 -mr-2 shrink-0">
               <MoreHorizontal className="size-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => onAction('edit', goal)}>
-              <Pencil aria-hidden="true" /> Edit goal
+              <Pencil aria-hidden="true" /> {t('card.edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onAction('contributions', goal)}>
-              <History aria-hidden="true" /> Contributions
+              <History aria-hidden="true" /> {t('card.contributions')}
             </DropdownMenuItem>
             {archived ? (
               <DropdownMenuItem onSelect={() => onAction('unarchive', goal)}>
-                <ArchiveRestore aria-hidden="true" /> Unarchive
+                <ArchiveRestore aria-hidden="true" /> {t('card.unarchive')}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onSelect={() => onAction('archive', goal)}>
-                <Archive aria-hidden="true" /> Archive
+                <Archive aria-hidden="true" /> {t('card.archive')}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" disabled={!canDelete} onSelect={() => onAction('delete', goal)}>
               <Trash2 aria-hidden="true" />
               <span className="flex flex-col">
-                Delete
-                {!canDelete && <span className="text-body-sm text-on-surface-variant">Has contributions. Archive instead</span>}
+                {t('card.delete')}
+                {!canDelete && <span className="text-body-sm text-on-surface-variant">{t('card.deleteDisabled')}</span>}
               </span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -89,10 +91,10 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
         <span className="flex flex-wrap gap-space-xs">
           {completed && (
             <span className="inline-flex items-center gap-1 rounded-full bg-positive-container px-2 py-0.5 text-label-sm text-positive-text">
-              <CheckCircle2 className="size-3.5" aria-hidden="true" /> Completed
+              <CheckCircle2 className="size-3.5" aria-hidden="true" /> {t('card.completed')}
             </span>
           )}
-          {archived && <span className="rounded-full bg-surface-container px-2 py-0.5 text-label-sm text-on-surface-variant">Archived</span>}
+          {archived && <span className="rounded-full bg-surface-container px-2 py-0.5 text-label-sm text-on-surface-variant">{t('card.archived')}</span>}
         </span>
       )}
 
@@ -102,7 +104,7 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
             <MoneyAmount amount={goal.currentAmount} currency={goal.currency} className="font-headline text-stat-md text-on-surface" />
             <span className="whitespace-nowrap">
               {' '}
-              of <MoneyAmount amount={goal.targetAmount} currency={goal.currency} />
+              {t('card.of')} <MoneyAmount amount={goal.targetAmount} currency={goal.currency} />
             </span>
           </p>
           <span className={cn('text-label-md tabular', completed ? 'text-positive-text' : 'text-secondary')}>
@@ -111,11 +113,11 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
         </div>
         <div
           role="progressbar"
-          aria-label={`${goal.name} progress`}
+          aria-label={t('card.progress', { name: goal.name })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progressBarWidth(goal.progressPercent)}
-          aria-valuetext={`${formatPercent(goal.progressPercent)} saved`}
+          aria-valuetext={t('card.saved', { percent: formatPercent(goal.progressPercent) })}
           className="h-2 w-full overflow-hidden rounded-full bg-surface-container"
         >
           <div
@@ -125,7 +127,7 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
         </div>
       </div>
 
-      <dl className="flex flex-col gap-1 text-body-sm" aria-label="Contributed so far">
+      <dl className="flex flex-col gap-1 text-body-sm" aria-label={t('card.contributedSoFar')}>
         {(['PARTNER_1', 'PARTNER_2'] as const).map((slot) => (
           <div key={slot} className="flex items-center justify-between gap-space-sm">
             <dt className="flex min-w-0 items-center gap-1.5 text-on-surface-variant">
@@ -141,13 +143,13 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
 
       <dl className="flex flex-col gap-1 rounded-base bg-surface-container-low p-space-sm text-body-sm">
         <div className="flex justify-between gap-space-sm">
-          <dt className="text-on-surface-variant">Remaining to save</dt>
+          <dt className="text-on-surface-variant">{t('card.remaining')}</dt>
           <dd>
             <MoneyAmount amount={goal.remainingAmount} currency={goal.currency} className="text-on-surface" />
           </dd>
         </div>
         <div className="flex justify-between gap-space-sm">
-          <dt className="text-on-surface-variant">Planned split</dt>
+          <dt className="text-on-surface-variant">{t('card.plannedSplit')}</dt>
           <dd className="text-on-surface">{goalSplitLabel(goal.splitPartner1Percent, defaultSplitPartner1Percent)}</dd>
         </div>
         {target && (
@@ -161,7 +163,7 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
       {!archived && (
         <Button className="mt-auto" onClick={() => onAction('contribute', goal)}>
           <PlusCircle aria-hidden="true" />
-          Add contribution
+          {t('card.addContribution')}
         </Button>
       )}
     </article>

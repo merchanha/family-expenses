@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CurrentHouseholdResponse, RegisterInput } from '@tandem/shared';
 import { tokenStorage } from '@/lib/auth/token-storage';
 import { setFlashNotice } from '@/lib/flash-notice';
+import { i18n } from '@/lib/i18n';
 import { useSession } from '@/lib/auth/session-context';
 import { acceptInvite, createHousehold, createInvite, householdKeys, toSessionHousehold } from '@/features/households';
 import { register } from '@/features/auth/infrastructure/auth-api';
@@ -43,9 +44,7 @@ export function useCreateAccount() {
           await createInvite({ email: partnerEmail });
         } catch {
           // Non-blocking: tell them on landing; Settings lets them retry (FOR-97).
-          setFlashNotice(
-            `We couldn't send the invite to ${partnerEmail}. You can send it from Settings & Household.`,
-          );
+          setFlashNotice(i18n.t('auth:createAccount.inviteNotSent', { email: partnerEmail }));
         }
       }
       return { session, household };

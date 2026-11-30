@@ -1,5 +1,7 @@
 import { Bell, PieChart, PiggyBank, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { Notification, NotificationType } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
+import { alertCopy } from '@/features/notifications/domain/alert-copy';
 import { notificationTone, relativeTime } from '@/features/notifications/domain/notification-display';
 import { cn } from '@/lib/utils';
 
@@ -18,12 +20,15 @@ interface NotificationCardProps {
 }
 
 /**
- * One alert. Title and description are the server's stored snapshot, shown as-is (PO #29).
+ * One alert, in the viewer's language from its stored values (P7-008); the stored English text is
+ * the fallback (PO #62). Plain text only.
  * The whole card is one button; unread state has a dot plus screen-reader text.
  */
 export function NotificationCard({ notification: n, timeZone, now, onOpen }: NotificationCardProps) {
   const tone = notificationTone(n);
   const Icon = TYPE_ICON[n.type] ?? Bell;
+  const { t } = useTranslation('notifications');
+  const copy = alertCopy(n);
   return (
     <button
       type="button"
@@ -41,8 +46,8 @@ export function NotificationCard({ notification: n, timeZone, now, onOpen }: Not
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start justify-between gap-space-sm">
           <span className={cn('text-body-md text-on-surface', !n.isRead && 'font-semibold')}>
-            {!n.isRead && <span className="sr-only">Unread: </span>}
-            {n.title}
+            {!n.isRead && <span className="sr-only">{t('unreadPrefix')}</span>}
+            {copy.title}
           </span>
           {!n.isRead && <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-full bg-secondary" />}
         </span>
@@ -50,7 +55,7 @@ export function NotificationCard({ notification: n, timeZone, now, onOpen }: Not
           <span className={cn('rounded-full px-2 py-0.5 font-medium', tone.tag)}>{tone.label}</span>
           <time dateTime={n.createdAt}>{relativeTime(n.createdAt, timeZone, now)}</time>
         </span>
-        <span className="text-body-sm text-on-surface-variant">{n.description}</span>
+        <span className="text-body-sm text-on-surface-variant">{copy.description}</span>
       </span>
     </button>
   );

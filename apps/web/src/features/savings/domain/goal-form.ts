@@ -2,25 +2,32 @@ import { GOAL_NAME_MAX, GOAL_TEXT_MAX, goalSplitPercentSchema, isoDateSchema, po
 import { normalizeMoneyInput } from '@/lib/money';
 
 /**
- * Create/Edit goal form (#42): name, target (es-AR input normalised, kept a string), optional
+ * Create/Edit goal form (#42): name, target (typed input normalised, kept a string), optional
  * target date, optional description, and the planned split (household default, 50/50 or custom).
  * The output is the shared create body; PATCH sends the same full body.
  */
-export const GOAL_NAME_PRESETS = ['Safety Net', 'Vacation', 'Home Buy', 'Wedding', 'Vehicle'] as const;
+/** Name suggestions (keys under `savings:form.presets`); the chosen text is stored as the goal name. */
+export const GOAL_NAME_PRESETS = ['safetyNet', 'vacation', 'home', 'wedding', 'vehicle'] as const;
 
 export const goalFormSchema = z
   .object({
-    name: z.string().trim().min(1, 'Name is required').max(GOAL_NAME_MAX, `Use at most ${GOAL_NAME_MAX} characters`),
-    targetAmount: z.string().trim().min(1, 'Target amount is required').transform(normalizeMoneyInput).pipe(positiveMoneyStringSchema),
+    // Messages are chosen on the web by issue kind + field (lib/i18n/zod-issues.ts, PO #63).
+    name: z.string().trim().min(1).max(GOAL_NAME_MAX),
+    targetAmount: z
+      .string()
+      .trim()
+      .min(1)
+      .transform((v) => normalizeMoneyInput(v))
+      .pipe(positiveMoneyStringSchema),
     targetDate: z.union([z.literal(''), isoDateSchema]),
-    description: z.string().trim().max(GOAL_TEXT_MAX, `Use at most ${GOAL_TEXT_MAX} characters`),
+    description: z.string().trim().max(GOAL_TEXT_MAX),
     splitMode: z.enum(['DEFAULT', 'EVEN', 'CUSTOM']),
     splitPartner1Percent: z.string().trim(),
   })
   .superRefine((v, ctx) => {
     if (v.splitMode !== 'CUSTOM') return;
     const valid = /^\d{1,3}$/.test(v.splitPartner1Percent) && goalSplitPercentSchema.safeParse(Number(v.splitPartner1Percent)).success;
-    if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['splitPartner1Percent'], message: 'Use a whole number from 0 to 100' });
+    if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['splitPartner1Percent'], message: 'validation:custom.splitPercent' });
   })
   .transform(
     (v): CreateSavingsGoalInput => ({

@@ -1,7 +1,8 @@
 import type { PartnerSlot } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { usePartnerFilter } from '@/features/households/application/use-partner-filter';
 import { useCurrentHousehold } from '@/features/households/application/use-current-household';
-import { memberLabel, PARTNER_SLOT_LABEL } from '@/features/households/domain/member-display';
+import { memberLabel, partnerSlotLabel } from '@/features/households/domain/member-display';
 import { cn } from '@/lib/utils';
 
 const DOT: Record<PartnerSlot, string> = { PARTNER_1: 'bg-partner-1', PARTNER_2: 'bg-partner-2' };
@@ -13,10 +14,11 @@ const DOT: Record<PartnerSlot, string> = { PARTNER_1: 'bg-partner-1', PARTNER_2:
 export function PartnerFilter() {
   const { data } = useCurrentHousehold();
   const [active, setActive] = usePartnerFilter();
+  const { t } = useTranslation('households');
   if (!data || data.members.length < 2) return null;
 
   const options = [
-    { slot: null, label: 'All Shared', short: 'All' },
+    { slot: null, label: t('partnerFilter.all'), short: t('partnerFilter.allShort') },
     ...data.members.map((m) => {
       const label = memberLabel(m);
       return { slot: m.partnerSlot, label, short: label.slice(0, 2) };
@@ -24,13 +26,13 @@ export function PartnerFilter() {
   ];
 
   return (
-    <div role="group" aria-label="Partner filter" className="flex items-center rounded-base bg-surface-container p-0.5">
+    <div role="group" aria-label={t('partnerFilter.label')} className="flex items-center rounded-base bg-surface-container p-0.5">
       {options.map((o) => (
         <button
           key={o.slot ?? 'all'}
           type="button"
           aria-pressed={o.slot === active}
-          title={o.slot ? `${o.label} (${PARTNER_SLOT_LABEL[o.slot]})` : undefined}
+          title={o.slot ? `${o.label} (${partnerSlotLabel(o.slot)})` : undefined}
           onClick={() => setActive(o.slot)}
           className={cn(
             'flex min-h-8 items-center gap-1.5 rounded-[6px] pointer-coarse:min-h-10 px-space-sm py-1 text-label-sm sm:px-space-md',

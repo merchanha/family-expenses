@@ -1,4 +1,5 @@
 import { DEFAULT_TIMEZONE } from '@tandem/shared';
+import { currentLocaleTag, i18n } from '@/lib/i18n/i18n';
 
 /** A calendar month, as the API's `year` + `month` (1–12) period query. */
 export interface YearMonth {
@@ -40,8 +41,8 @@ export function todayIso(timeZone: string = DEFAULT_TIMEZONE, now: Date = new Da
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** "November 2026" — the UI is English (money stays es-AR, see lib/money.ts). */
-export function monthLabel({ year, month }: YearMonth, locale = 'en-US'): string {
+/** "Noviembre 2026" / "November 2026" in the active language (first letter capitalized, PO #64). */
+export function monthLabel({ year, month }: YearMonth, locale: string = currentLocaleTag()): string {
   // Midday UTC on the 15th avoids any timezone rolling the month over.
   const date = new Date(Date.UTC(year, month - 1, 15, 12));
   const name = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date);
@@ -49,10 +50,41 @@ export function monthLabel({ year, month }: YearMonth, locale = 'en-US'): string
 }
 
 /**
- * A `YYYY-MM-DD` calendar date for display ("21 Nov 2026", day first as in Argentina). Treated as a
- * calendar date, not an instant (apps/web/CLAUDE.md §9).
+ * A month inside running text: Spanish lowercase "noviembre de 2026", English "November 2026".
+ * Headers and labels keep `monthLabel` ("Noviembre 2026").
  */
-export function formatCalendarDate(iso: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }, locale = 'en-GB'): string {
+export function monthInText({ year, month }: YearMonth, locale: string = currentLocaleTag()): string {
+  if (!locale.startsWith('es')) return monthLabel({ year, month }, locale);
+  const date = new Date(Date.UTC(year, month - 1, 15, 12));
+  const name = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date).toLowerCase();
+  return `${name} de ${year}`;
+}
+
+/** Short month name in the active language ("nov" / "Nov"), for chart axes and compact labels. */
+export function shortMonthName(month: number, locale: string = currentLocaleTag()): string {
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month - 1, 15, 12)));
+}
+
+/** "1–21 nov" / "Nov 1–21" inside one month; "30 oct – 2 nov" / "Oct 30 – Nov 2" otherwise. Calendar dates. */
+export function dayRangeLabel({ from, to }: { from: string; to: string }): string {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  if (!fy || !fm || !fd || !ty || !tm || !td) return `${from} – ${to}`;
+  if (fy === ty && fm === tm) {
+    return fd === td
+      ? i18n.t('common:dayRange.sameDay', { month: shortMonthName(fm), day: fd })
+      : i18n.t('common:dayRange.sameMonth', { month: shortMonthName(fm), from: fd, to: td });
+  }
+  return i18n.t('common:dayRange.crossMonth', { fromMonth: shortMonthName(fm), fromDay: fd, toMonth: shortMonthName(tm), toDay: td });
+}
+
+const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+
+/**
+ * A `YYYY-MM-DD` calendar date for display in the active language: es-AR "30/11/2026", en-US
+ * "11/30/2026" (PO #64). Treated as a calendar date, not an instant (apps/web/CLAUDE.md §9).
+ */
+export function formatCalendarDate(iso: string, options: Intl.DateTimeFormatOptions = NUMERIC_DATE, locale: string = currentLocaleTag()): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12)));

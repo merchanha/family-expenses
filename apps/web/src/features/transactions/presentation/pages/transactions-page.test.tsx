@@ -32,7 +32,7 @@ describe('TransactionsPage', () => {
     const row = within(listEl).getByRole('button', { name: 'Edit Supermarket' });
     expect(row).toHaveTextContent('Paid by: Maya Lopez');
     expect(row).toHaveTextContent('Groceries & Food');
-    expect(row.textContent?.replace(/\s/g, ' ')).toContain('−$ 1.234,50');
+    expect(row.textContent?.replace(/\s/g, ' ')).toContain('−ARS 1,234.50');
 
     const now = currentMonth();
     const url = requestUrls(fetchMock, 'GET /api/transactions')[0]!;

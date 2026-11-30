@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { Check, PiggyBank } from 'lucide-react';
 import { GOAL_NAME_MAX, GOAL_TEXT_MAX, type SavingsGoal } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
 import { cn } from '@/lib/utils';
 import { splitLabel } from '@/features/households';
 import { useCreateSavingsGoal, useUpdateSavingsGoal } from '@/features/savings/application/use-goal-mutations';
@@ -42,10 +43,12 @@ type DateChip = '6M' | '1Y' | 'CUSTOM';
 export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent, onOpenChange }: GoalFormDialogProps) {
   const create = useCreateSavingsGoal();
   const update = useUpdateSavingsGoal();
+  const { t } = useTranslation(['savings', 'common']);
+  const presets = GOAL_NAME_PRESETS.map((key) => t(`form.presets.${key}`));
   const [formError, setFormError] = useState<string | null>(null);
   const [dateChip, setDateChip] = useState<DateChip>('CUSTOM');
   const form = useForm<GoalFormValues, unknown, GoalFormOutput>({
-    resolver: zodResolver(goalFormSchema),
+    resolver: localizedZodResolver(goalFormSchema),
     defaultValues: goalFormDefaults(goal),
   });
   const { errors } = form.formState;
@@ -86,8 +89,8 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             <PiggyBank className="size-5" aria-hidden="true" />
           </span>
           <div className="flex flex-col gap-1">
-            <DialogTitle>{editing ? 'Edit goal' : 'Create New Savings Goal'}</DialogTitle>
-            <DialogDescription>A shared goal for your household. Both of you can add contributions.</DialogDescription>
+            <DialogTitle>{editing ? t('form.editTitle') : t('form.createTitle')}</DialogTitle>
+            <DialogDescription>{t('form.description')}</DialogDescription>
           </div>
         </DialogHeader>
 
@@ -96,9 +99,9 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
 
           {!editing && (
             <fieldset className="flex flex-col gap-space-sm">
-              <legend className="mb-1.5 text-label-sm text-on-surface-variant uppercase">Suggestions</legend>
+              <legend className="mb-1.5 text-label-sm text-on-surface-variant uppercase">{t('form.suggestions')}</legend>
               <div className="flex flex-wrap gap-space-xs">
-                {GOAL_NAME_PRESETS.map((preset) => (
+                {presets.map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -111,36 +114,36 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
                 ))}
                 <button
                   type="button"
-                  aria-pressed={!GOAL_NAME_PRESETS.some((p) => p === name)}
-                  className={chip(!GOAL_NAME_PRESETS.some((p) => p === name))}
+                  aria-pressed={!presets.some((p) => p === name)}
+                  className={chip(!presets.some((p) => p === name))}
                   onClick={() => {
                     form.setValue('name', '', { shouldDirty: true });
                     form.setFocus('name');
                   }}
                 >
-                  Custom
+                  {t('form.custom')}
                 </button>
               </div>
             </fieldset>
           )}
 
           <div className="grid gap-space-md sm:grid-cols-[3fr_2fr]">
-            <FormField label="Goal name" error={errors.name?.message}>
-              <Input autoComplete="off" maxLength={GOAL_NAME_MAX} placeholder="e.g. Summer trip" {...form.register('name')} />
+            <FormField label={t('form.name')} error={errors.name?.message}>
+              <Input autoComplete="off" maxLength={GOAL_NAME_MAX} placeholder={t('form.namePlaceholder')} {...form.register('name')} />
             </FormField>
-            <FormField label="Target amount (ARS)" error={errors.targetAmount?.message} hint="e.g. 1.500.000">
-              <Input inputMode="decimal" autoComplete="off" placeholder="0,00" className="tabular" {...form.register('targetAmount')} />
+            <FormField label={t('form.targetAmount')} error={errors.targetAmount?.message} hint={t('form.targetAmountHint')}>
+              <Input inputMode="decimal" autoComplete="off" placeholder={t('form.amountPlaceholder')} className="tabular" {...form.register('targetAmount')} />
             </FormField>
           </div>
 
           <fieldset className="flex flex-col gap-space-sm">
-            <legend className="mb-1.5 text-label-md text-on-surface">Target date (optional)</legend>
+            <legend className="mb-1.5 text-label-md text-on-surface">{t('form.targetDate')}</legend>
             <div className="flex flex-wrap gap-space-xs">
               {(
                 [
-                  ['6M', '6 months'],
-                  ['1Y', '1 year'],
-                  ['CUSTOM', 'Custom'],
+                  ['6M', t('form.sixMonths')],
+                  ['1Y', t('form.oneYear')],
+                  ['CUSTOM', t('form.custom')],
                 ] as const
               ).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={dateChip === value} className={chip(dateChip === value)} onClick={() => pickDate(value)}>
@@ -150,7 +153,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             </div>
             <Input
               type="date"
-              aria-label="Target date"
+              aria-label={t('form.targetDateAria')}
               className="tabular sm:max-w-56"
               aria-invalid={errors.targetDate ? true : undefined}
               {...form.register('targetDate', { onChange: () => setDateChip('CUSTOM') })}
@@ -158,7 +161,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             {errors.targetDate && <p className="text-body-sm text-danger-text">{errors.targetDate.message}</p>}
           </fieldset>
 
-          <FormField label="Description (optional)" error={errors.description?.message}>
+          <FormField label={t('form.descriptionField')} error={errors.description?.message}>
             <textarea
               rows={2}
               maxLength={GOAL_TEXT_MAX}
@@ -168,12 +171,12 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
           </FormField>
 
           <fieldset className="flex flex-col gap-space-sm">
-            <legend className="mb-1 text-label-md text-on-surface">Contribution split (planning only)</legend>
+            <legend className="mb-1 text-label-md text-on-surface">{t('form.split')}</legend>
             {(
               [
-                ['DEFAULT', `Household default (${splitLabel(defaultSplitPartner1Percent)})`],
+                ['DEFAULT', t('form.householdDefault', { split: splitLabel(defaultSplitPartner1Percent) })],
                 ['EVEN', '50/50'],
-                ['CUSTOM', 'Custom %'],
+                ['CUSTOM', t('form.customPercent')],
               ] as const
             ).map(([value, label]) => (
               <label key={value} className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
@@ -183,9 +186,9 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             ))}
             {splitMode === 'CUSTOM' && (
               <FormField
-                label="Partner 1 share (%)"
+                label={t('form.partner1Share')}
                 error={errors.splitPartner1Percent?.message}
-                hint="Partner 2 gets the rest. Shown as a label only; it never moves money."
+                hint={t('form.partner1ShareHint')}
               >
                 <Input inputMode="numeric" autoComplete="off" placeholder="60" className="sm:max-w-32" {...form.register('splitPartner1Percent')} />
               </FormField>
@@ -194,11 +197,11 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
 
           <div className="-mx-space-lg -mb-space-lg flex flex-col-reverse gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" disabled={pending}>
               <Check aria-hidden="true" />
-              {pending ? 'Saving…' : editing ? 'Save changes' : 'Create goal'}
+              {pending ? t('common:actions.saving') : editing ? t('form.saveChanges') : t('form.create')}
             </Button>
           </div>
         </form>

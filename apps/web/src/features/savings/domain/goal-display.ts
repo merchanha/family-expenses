@@ -1,4 +1,5 @@
 import type { SavingsGoal } from '@tandem/shared';
+import { i18n } from '@/lib/i18n';
 
 /** Pure display rules for goals (#41). Every amount and % is shown as the API returns it. */
 
@@ -29,11 +30,11 @@ export function goalSections(goals: SavingsGoal[]): GoalSections {
   };
 }
 
-/** "Split 60/40" or "Default (50/50)"; display and planning only (#19, #41). */
+/** "Reparto 60/40" / "Split 60/40" or "Predeterminado (50/50)"; display and planning only (#19, #41). */
 export function goalSplitLabel(splitPartner1Percent: number | null, householdDefault: number): string {
   return splitPartner1Percent === null
-    ? `Default (${householdDefault}/${100 - householdDefault})`
-    : `Split ${splitPartner1Percent}/${100 - splitPartner1Percent}`;
+    ? i18n.t('savings:splitDefault', { split: `${householdDefault}/${100 - householdDefault}` })
+    : i18n.t('savings:splitCustom', { split: `${splitPartner1Percent}/${100 - splitPartner1Percent}` });
 }
 
 /** CSS width of the progress bar: the API's % capped at 100 visually (the text shows the real %). */

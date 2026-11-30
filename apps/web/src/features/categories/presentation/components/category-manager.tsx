@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PieChart, Plus } from 'lucide-react';
 import type { Category, TransactionType } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState } from '@/components/error-state';
 import { FormAlert } from '@/components/form-alert';
@@ -9,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { actionErrorMessage } from '@/lib/form-errors';
 import { useCategories } from '@/features/categories/application/use-categories';
 import { useUpdateCategory } from '@/features/categories/application/use-category-mutations';
-import { TYPE_PLURAL } from '@/features/categories/domain/category-display';
+import { typePluralLabel } from '@/features/categories/domain/category-display';
 import { CategoryFormDialog } from '@/features/categories/presentation/components/category-form-dialog';
 import { CategoryList } from '@/features/categories/presentation/components/category-list';
 import { RemoveCategoryDialog } from '@/features/categories/presentation/components/remove-category-dialog';
@@ -32,6 +33,7 @@ function CategoriesSkeleton() {
  */
 export function CategoryManager() {
   const [showInactive, setShowInactive] = useState(false);
+  const { t } = useTranslation('categories');
   const query = useCategories({ includeInactive: showInactive });
   const reactivate = useUpdateCategory();
   const [formOpen, setFormOpen] = useState(false);
@@ -61,8 +63,8 @@ export function CategoryManager() {
     <section aria-labelledby="manage-categories" className="flex flex-col gap-space-lg">
       <div className="flex flex-wrap items-end justify-between gap-space-md">
         <div>
-          <h3 id="manage-categories" className="font-headline text-headline-md text-on-surface">Manage categories</h3>
-          <p className="text-body-md text-on-surface-variant">Names, icons and colors for expense and income categories.</p>
+          <h3 id="manage-categories" className="font-headline text-headline-md text-on-surface">{t('manage.title')}</h3>
+          <p className="text-body-md text-on-surface-variant">{t('manage.description')}</p>
         </div>
         <div className="flex items-center gap-space-sm">
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
@@ -72,11 +74,11 @@ export function CategoryManager() {
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
             />
-            Show inactive
+            {t('manage.showInactive')}
           </label>
           <Button onClick={() => openCreate('EXPENSE')}>
             <Plus aria-hidden="true" />
-            New category
+            {t('manage.new')}
           </Button>
         </div>
       </div>
@@ -86,14 +88,14 @@ export function CategoryManager() {
       {query.isPending ? (
         <CategoriesSkeleton />
       ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} title="Couldn't load categories" />
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} title={t('manage.loadError')} />
       ) : (
         TYPES.map((type) => {
           const items = query.data.items.filter((c) => c.type === type);
           return (
             <section key={type} aria-labelledby={`categories-${type}`} className="flex flex-col gap-space-sm">
               <h4 id={`categories-${type}`} className="text-label-sm text-on-surface-variant uppercase">
-                {TYPE_PLURAL[type]}
+                {typePluralLabel(type)}
               </h4>
               {items.length ? (
                 <CategoryList
@@ -106,11 +108,11 @@ export function CategoryManager() {
               ) : (
                 <EmptyState
                   icon={PieChart}
-                  title={type === 'EXPENSE' ? 'No expense categories yet' : 'No income categories yet'}
+                  title={type === 'EXPENSE' ? t('manage.emptyExpense') : t('manage.emptyIncome')}
                   action={
                     <Button variant="secondary" onClick={() => openCreate(type)}>
                       <Plus aria-hidden="true" />
-                      Add category
+                      {t('manage.add')}
                     </Button>
                   }
                 />

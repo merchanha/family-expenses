@@ -39,7 +39,8 @@ describe('SignInPage', () => {
     const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/auth/login')!;
     expect(init).toMatchObject({ credentials: 'include' });
     expect(tokenStorage.getAccessToken()).toBe('tok');
-    expect(window.localStorage.length).toBe(0);
+    // Nothing but the language choice is stored (PO #60): never a token.
+    expect(Object.keys(window.localStorage)).toEqual(['tandem:locale']);
   });
 
   it('shows a clear error on invalid credentials and clears the password', async () => {

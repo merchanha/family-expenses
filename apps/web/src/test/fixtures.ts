@@ -23,7 +23,7 @@ const NOW = '2026-11-14T12:00:00.000Z';
 /** Builders for API responses that satisfy the @tandem/shared schemas. */
 export function currentUser(overrides: Partial<CurrentUserResponse> = {}): CurrentUserResponse {
   return {
-    user: { id: 'u1', name: 'Alex Morgan', email: 'alex@example.com', createdAt: NOW },
+    user: { id: 'u1', name: 'Alex Morgan', email: 'alex@example.com', locale: 'EN', createdAt: NOW },
     household: { id: 'h1', name: 'Alex & Maya', partnerSlot: 'PARTNER_1', role: 'OWNER' },
     ...overrides,
   };
@@ -237,6 +237,8 @@ export function budgetAlert(overrides: Partial<BudgetAlert> = {}, metadata: Part
     createdAt: NOW,
     ...overrides,
     metadata: {
+      version: 1,
+      currency: 'ARS',
       categoryId: 'c1',
       categoryName: 'Groceries',
       year: 2026,
@@ -260,6 +262,8 @@ export function spendingAlert(overrides: Partial<SpendingAlert> = {}, metadata: 
     createdAt: NOW,
     ...overrides,
     metadata: {
+      version: 1,
+      currency: 'ARS',
       scope: 'TOTAL',
       categoryId: null,
       categoryName: null,
@@ -287,6 +291,8 @@ export function goalAlert(overrides: Partial<GoalAlert> = {}, metadata: Partial<
     createdAt: NOW,
     ...overrides,
     metadata: {
+      version: 1,
+      currency: 'ARS',
       goalId: 'g1',
       goalName: 'Emergency fund',
       milestone: 50,

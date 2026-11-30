@@ -1,4 +1,5 @@
 import { CirclePlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useTransactionDialog } from '@/features/transactions';
 
 function isApplePlatform(): boolean {
@@ -9,6 +10,7 @@ function isApplePlatform(): boolean {
 /** Sidebar primary CTA (design/main_dashboard): opens the Add Transaction modal; ⌘K / Ctrl+K does the same. */
 export function NewExpenseButton({ onOpen }: { onOpen?: () => void }) {
   const { openNew } = useTransactionDialog();
+  const { t } = useTranslation();
   const shortcut = isApplePlatform() ? '⌘K' : 'Ctrl K';
   return (
     <button
@@ -22,7 +24,7 @@ export function NewExpenseButton({ onOpen }: { onOpen?: () => void }) {
     >
       <span className="flex items-center gap-space-sm">
         <CirclePlus className="size-5" aria-hidden="true" />
-        New Expense
+        {t('nav.newExpense')}
       </span>
       <kbd className="rounded-sm bg-on-primary/15 px-1.5 py-0.5 font-body text-label-sm text-on-primary/80" aria-hidden="true">
         {shortcut}

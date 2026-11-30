@@ -30,15 +30,15 @@ describe('DashboardPage', () => {
     const fetchMock = api();
     renderRoute('/dashboard');
     const income = await screen.findByRole('region', { name: 'Total income' });
-    expect(flat(income)).toContain('$ 500.000,00');
-    expect(flat(screen.getByRole('region', { name: 'Total expenses' }))).toContain('$ 320.000,50');
-    expect(flat(screen.getByRole('region', { name: 'Net Cash Flow Buffer' }))).toContain('$ 179.999,50');
+    expect(flat(income)).toContain('ARS 500,000.00');
+    expect(flat(screen.getByRole('region', { name: 'Total expenses' }))).toContain('ARS 320,000.50');
+    expect(flat(screen.getByRole('region', { name: 'Net Cash Flow Buffer' }))).toContain('ARS 179,999.50');
     // Savings & Investing replaces the savings-rate card (#38): contributions, Available Balance, rate.
     const savings = screen.getByRole('region', { name: 'Savings & Investing' });
-    expect(flat(savings)).toContain('$ 50.000,00');
+    expect(flat(savings)).toContain('ARS 50,000.00');
     expect(savings).toHaveTextContent('Saved to goals this month');
-    expect(flat(savings)).toMatch(/Available balance\s*\$ 129\.999,50/);
-    expect(flat(savings)).toMatch(/Savings rate\s*36,00 %/);
+    expect(flat(savings)).toMatch(/Available balance\s*ARS 129,999\.50/);
+    expect(flat(savings)).toMatch(/Savings rate\s*36.00%/);
     expect(within(savings).getByRole('link', { name: 'View savings goals' })).toHaveAttribute('href', '/goals');
     expect(screen.queryByRole('region', { name: 'Savings rate' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Edit Supermarket' })).toBeInTheDocument();
@@ -57,9 +57,9 @@ describe('DashboardPage', () => {
     });
     renderRoute('/dashboard');
     const income = await screen.findByRole('region', { name: 'Total income' });
-    const value = within(income).getByTitle(/12\.345\.678,90/);
+    const value = within(income).getByTitle(/12,345,678\.90/);
     expect(value).not.toHaveClass('truncate');
-    expect(flat(value)).toBe('$ 12.345.678,90');
+    expect(flat(value)).toBe('ARS 12,345,678.90');
   });
 
   it('shows "Not available" for a null savings rate and flags a negative buffer', async () => {
@@ -80,13 +80,13 @@ describe('DashboardPage', () => {
     const savings = await screen.findByRole('region', { name: 'Savings & Investing' });
     expect(flat(savings)).toMatch(/Savings rate\s*Not available/);
     expect(savings).not.toHaveTextContent('0%');
-    // Empty month (#38): $ 0,00 + "No contributions this month"; a negative Available Balance is shown as-is.
-    expect(flat(savings)).toContain('$ 0,00');
+    // Empty month (#38): ARS 0.00 + "No contributions this month"; a negative Available Balance is shown as-is.
+    expect(flat(savings)).toContain('ARS 0.00');
     expect(savings).toHaveTextContent('No contributions this month');
-    expect(flat(savings)).toMatch(/Available balance\s*-\$ 100,00/);
+    expect(flat(savings)).toMatch(/Available balance\s*-ARS 100\.00/);
     const buffer = screen.getByRole('region', { name: 'Net Cash Flow Buffer' });
     expect(buffer).toHaveTextContent('Overspent');
-    expect(flat(buffer)).toContain('-$ 100,00');
+    expect(flat(buffer)).toContain('-ARS 100.00');
   });
 
   it('passes the partner filter to the summary', async () => {
@@ -124,7 +124,7 @@ describe('DashboardPage charts', () => {
     const cashFlow = await screen.findByRole('region', { name: 'Monthly Cash Flow' });
     expect(await within(cashFlow).findByText('Income')).toBeInTheDocument();
     expect(within(cashFlow).getByText('Expenses')).toBeInTheDocument();
-    expect(flat(within(cashFlow).getByRole('figure'))).toContain('$ 320.000,50');
+    expect(flat(within(cashFlow).getByRole('figure'))).toContain('ARS 320,000.50');
 
     const spending = screen.getByRole('region', { name: 'Spending by Category' });
     const rows = within(within(spending).getByRole('list', { name: 'Spending by category' })).getAllByRole('listitem');
@@ -132,11 +132,11 @@ describe('DashboardPage charts', () => {
       expect.stringContaining('Rent & Housing'),
       expect.stringContaining('Groceries & Food'),
     ]);
-    expect(flat(rows[0]!)).toContain('93,75 %');
-    expect(flat(rows[0]!)).toContain('$ 300.000,00');
+    expect(flat(rows[0]!)).toContain('93.75%');
+    expect(flat(rows[0]!)).toContain('ARS 300,000.00');
 
     const budget = screen.getByRole('region', { name: 'Budget Utilization' });
-    expect(await within(budget).findByText('77,50 %')).toBeInTheDocument();
+    expect(await within(budget).findByText('77.50%')).toBeInTheDocument();
     expect(within(budget).getByText('Within budget')).toBeInTheDocument();
 
     for (const key of ['GET /api/summaries/charts', 'GET /api/budgets/utilization']) {
@@ -158,7 +158,7 @@ describe('DashboardPage charts', () => {
     const budget = await screen.findByRole('region', { name: 'Budget Utilization' });
     const link = await within(budget).findByRole('link', { name: 'Set budgets' });
     expect(link).toHaveAttribute('href', '/categories?month=2026-10');
-    expect(within(budget).queryByText(/0,00 %/)).not.toBeInTheDocument();
+    expect(within(budget).queryByText(/0.00%/)).not.toBeInTheDocument();
   });
 
   it('shows empty states when the month has no activity', async () => {

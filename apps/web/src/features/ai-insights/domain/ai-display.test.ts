@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api';
-import { NETWORK_ERROR_MESSAGE } from '@/lib/form-errors';
+import { networkErrorMessage } from '@/lib/form-errors';
 import { aiMonthlySummary } from '@/test/fixtures';
 import { toHistory } from '@/features/ai-insights/application/use-copilot-chat';
 import {
-  AI_CAP_MESSAGE,
-  AI_UNAVAILABLE_MESSAGE,
+  aiCapMessage,
+  aiUnavailableMessage,
   aiErrorMessage,
   isCapReached,
   msUntilReset,
@@ -42,25 +42,29 @@ describe('aiErrorMessage (PO #55)', () => {
     const cap = new ApiError(429, 'Daily Co-pilot limit reached.', { statusCode: 429, message: 'Daily Co-pilot limit reached.', error: 'AI_LIMIT_REACHED', resetsAt: '2026-11-30T03:00:00.000Z' }, 'AI_LIMIT_REACHED');
     const throttled = new ApiError(429, 'ThrottlerException: Too Many Requests', { statusCode: 429, message: 'ThrottlerException: Too Many Requests' });
     expect(isCapReached(cap)).toBe(true);
-    expect(aiErrorMessage(cap)).toBe(AI_CAP_MESSAGE);
+    expect(aiErrorMessage(cap)).toBe(aiCapMessage());
     expect(isCapReached(throttled)).toBe(false);
-    expect(aiErrorMessage(throttled)).not.toBe(AI_CAP_MESSAGE);
+    expect(aiErrorMessage(throttled)).not.toBe(aiCapMessage());
   });
 
   it('branches on the error code, including a summary refusal (AI_REFUSED) vs invalid output', () => {
     const err = (status: number, error: string, message = 'server text') => new ApiError(status, message, { statusCode: status, message, error }, error);
     expect(aiErrorMessage(err(502, 'AI_REFUSED'))).toBe("Co-pilot couldn't produce a summary for this month.");
     expect(aiErrorMessage(err(502, 'AI_INVALID_OUTPUT'))).toBe("Co-pilot couldn't produce a summary. Try again.");
-    expect(aiErrorMessage(err(503, 'AI_UNAVAILABLE'))).toBe(AI_UNAVAILABLE_MESSAGE);
+    expect(aiErrorMessage(err(503, 'AI_UNAVAILABLE'))).toBe(aiUnavailableMessage());
     expect(aiErrorMessage(err(422, 'AI_NOTHING_TO_SUMMARIZE'))).toBe('Nothing to summarize yet');
-    expect(aiErrorMessage(err(429, 'TOO_MANY_REQUESTS'))).not.toBe(AI_CAP_MESSAGE);
+    expect(aiErrorMessage(err(429, 'TOO_MANY_REQUESTS'))).not.toBe(aiCapMessage());
   });
 
   it('maps provider failures, people-facing 4xx and network errors', () => {
-    expect(aiErrorMessage(new ApiError(503, 'x'))).toBe(AI_UNAVAILABLE_MESSAGE);
+    expect(aiErrorMessage(new ApiError(503, 'x'))).toBe(aiUnavailableMessage());
     expect(aiErrorMessage(new ApiError(502, 'x'))).toBe("Co-pilot couldn't produce a summary. Try again.");
-    expect(aiErrorMessage(new ApiError(422, 'Nothing to summarize yet'))).toBe('Nothing to summarize yet');
-    expect(aiErrorMessage(new ApiError(0, 'offline'))).toBe(NETWORK_ERROR_MESSAGE);
+    // Without a code, a 4xx gets the generic copy for its status; the API's own text is never shown (PO #63).
+    expect(aiErrorMessage(new ApiError(422, 'Some server text'))).toBe("This operation can't be done.");
+    expect(aiErrorMessage(new ApiError(422, 'x', { statusCode: 422, message: 'x', error: 'FUTURE_PERIOD' }, 'FUTURE_PERIOD'))).toBe(
+      'Summaries are available for the current month and earlier.',
+    );
+    expect(aiErrorMessage(new ApiError(0, 'offline'))).toBe(networkErrorMessage());
     expect(aiErrorMessage(new ApiError(500, '{"stack":"..."}'))).toBe('Something went wrong on our side. Please try again.');
   });
 });
