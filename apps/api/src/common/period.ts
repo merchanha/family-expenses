@@ -57,3 +57,35 @@ export function datesBetween(from: string, to: string): string[] {
   return out;
 }
 
+
+/** UTC offset (ms) of an IANA timezone at an instant: local wall time − UTC. */
+function timeZoneOffsetMs(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(instant);
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
+  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/** The instant a calendar day (`YYYY-MM-DD`) starts in an IANA timezone (DST-safe for whole-hour shifts). */
+export function startOfDayInTimeZone(date: string, timeZone: string): Date {
+  const wall = dateOnlyToDate(date).getTime();
+  let guess = wall - timeZoneOffsetMs(new Date(wall), timeZone);
+  // Re-check once: the offset at the real instant can differ from the offset at the naive guess.
+  guess = wall - timeZoneOffsetMs(new Date(guess), timeZone);
+  return new Date(guess);
+}
+
+/** The next midnight after `now` in the timezone (when a per-day allowance resets). */
+export function nextMidnightInTimeZone(now: Date, timeZone: string): Date {
+  const tomorrow = dateToDateOnly(new Date(dateOnlyToDate(todayInTimeZone(now, timeZone)).getTime() + 86_400_000));
+  return startOfDayInTimeZone(tomorrow, timeZone);
+}

@@ -9,6 +9,7 @@ import { useMonthFilter } from '@/hooks/use-month-filter';
 import { monthLabel } from '@/lib/month';
 import { useAuthenticatedSession } from '@/lib/auth/session-context';
 import { cn } from '@/lib/utils';
+import { AiNudgeBanner } from '@/features/ai-insights';
 import { useBudgetUtilization } from '@/features/budgets';
 import { usePartnerFilter } from '@/features/households';
 import { TransactionList, TransactionListSkeleton, useRecentTransactions, useTransactionDialog } from '@/features/transactions';
@@ -61,6 +62,8 @@ export function DashboardPage() {
           New Expense
         </Button>
       </div>
+
+      <AiNudgeBanner month={month} search={kept ? `?${kept}` : ''} />
 
       {summary.isPending ? (
         <SummaryKpisSkeleton />

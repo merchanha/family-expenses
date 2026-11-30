@@ -13,4 +13,5 @@ export * from './financial-progress';
 
 export * from './notifications';
 export * from './savings';
+export * from './ai';
 export { z } from 'zod';

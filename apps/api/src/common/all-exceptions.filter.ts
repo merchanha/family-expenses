@@ -10,6 +10,9 @@ const STATUS_BY_KIND: Record<DomainErrorKind, number> = {
   BUSINESS_RULE: HttpStatus.UNPROCESSABLE_ENTITY,
   FORBIDDEN: HttpStatus.FORBIDDEN,
   UNAUTHENTICATED: HttpStatus.UNAUTHORIZED,
+  LIMIT_REACHED: HttpStatus.TOO_MANY_REQUESTS,
+  BAD_UPSTREAM_OUTPUT: HttpStatus.BAD_GATEWAY,
+  UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /**
@@ -44,7 +47,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = http.getResponse<Response>();
     const req = http.getRequest<Request>();
     const body = this.toBody(exception);
-    if (body.statusCode >= 500) {
+    // Domain 502/503 are expected states (AI provider down/invalid); the use case already logged them safely.
+    if (body.statusCode >= 500 && !(exception instanceof DomainError)) {
       const detail = logDetail(exception);
       this.logger.error(`${req.method} ${req.path} → ${body.statusCode}: ${detail}`);
     }
@@ -53,7 +57,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private toBody(exception: unknown): ApiError {
     if (exception instanceof DomainError) {
-      return { statusCode: STATUS_BY_KIND[exception.kind], message: exception.message, error: exception.code };
+      return { ...exception.details, statusCode: STATUS_BY_KIND[exception.kind], message: exception.message, error: exception.code };
     }
     if (exception instanceof HttpException) return this.fromHttpException(exception);
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {

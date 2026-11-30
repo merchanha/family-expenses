@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NAV_ITEMS } from '@/app/nav';
 import { tokenStorage } from '@/lib/auth/token-storage';
-import { currentHousehold, member, sessionResponse } from '@/test/fixtures';
+import { aiStatus, currentHousehold, member, sessionResponse } from '@/test/fixtures';
 import { jsonResponse, mockApi, renderRoute } from '@/test/render';
 
 const health = () => jsonResponse({ status: 'ok', db: 'up', timestamp: new Date().toISOString() });
@@ -13,6 +13,7 @@ function signedIn(household = currentHousehold()) {
     'POST /api/auth/refresh': () => jsonResponse(sessionResponse()),
     'GET /api/households/me': () => jsonResponse(household),
     'GET /api/health': health,
+    'GET /api/ai/status': () => jsonResponse(aiStatus()),
   });
 }
 
@@ -22,10 +23,11 @@ describe('App shell', () => {
     tokenStorage.clear();
   });
 
-  it('renders every sidebar nav item with its route', async () => {
+  it('renders every sidebar nav item with its route (AI flag on)', async () => {
     signedIn();
     renderRoute('/dashboard');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: /AI Insights/ });
     for (const item of NAV_ITEMS) {
       expect(within(nav).getByRole('link', { name: new RegExp(item.label) })).toHaveAttribute('href', item.to);
     }

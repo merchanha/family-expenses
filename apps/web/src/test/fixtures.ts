@@ -1,4 +1,6 @@
 import type {
+  AiMonthlySummary,
+  AiStatus,
   AuthSessionResponse,
   BudgetUtilizationResponse,
   DashboardChartsResponse,
@@ -332,6 +334,38 @@ export function contribution(overrides: Partial<SavingsContribution> = {}): Savi
     notes: 'November bonus',
     contributor: { id: 'u1', displayName: 'Alex Morgan', partnerSlot: 'PARTNER_1' },
     createdAt: NOW,
+    ...overrides,
+  };
+}
+
+export function aiStatus(overrides: Partial<AiStatus> = {}): AiStatus {
+  return {
+    enabled: true,
+    available: true,
+    usage: {
+      questionsUsed: 2,
+      questionsLimit: 20,
+      summariesUsed: 1,
+      summariesLimit: 3,
+      resetsAt: '2026-11-30T03:00:00.000Z',
+    },
+    ...overrides,
+  };
+}
+
+export function aiMonthlySummary(overrides: Partial<AiMonthlySummary> = {}): AiMonthlySummary {
+  return {
+    year: 2026,
+    month: 11,
+    narrative: 'You earned $ 500.000,00 and spent $ 320.000,50 in November.',
+    highlights: [
+      { kind: 'SPENDING', text: 'Supermarket is your top category.' },
+      { kind: 'BUDGET', text: 'Dining is at 92% of its budget.' },
+    ],
+    suggestions: [
+      { kind: 'BUDGET_ADJUSTMENT', title: 'Review the Dining budget', rationale: 'Dining is at 92% with a week left. You could consider a lower pace.' },
+    ],
+    generatedAt: '2026-11-29T12:00:00.000Z',
     ...overrides,
   };
 }

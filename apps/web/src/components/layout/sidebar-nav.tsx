@@ -1,5 +1,6 @@
 import { NavLink, useSearchParams } from 'react-router-dom';
 import { NAV_ITEMS } from '@/app/nav';
+import { useAiEnabled } from '@/features/ai-insights';
 import { UnreadBadge } from '@/features/notifications';
 import { cn } from '@/lib/utils';
 
@@ -8,6 +9,7 @@ const KEPT_PARAMS = ['month', 'partner'] as const;
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const [params] = useSearchParams();
+  const aiEnabled = useAiEnabled();
   const kept = new URLSearchParams();
   for (const key of KEPT_PARAMS) {
     const value = params.get(key);
@@ -16,7 +18,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const search = kept.toString() ? `?${kept.toString()}` : '';
   return (
     <nav aria-label="Main" className="flex flex-col gap-1 px-space-md py-space-sm">
-      {NAV_ITEMS.map(({ to, label, icon: Icon, badge, unreadCount }) => (
+      {NAV_ITEMS.filter((item) => !item.requiresAi || aiEnabled).map(({ to, label, icon: Icon, badge, unreadCount }) => (
         <NavLink
           key={to}
           to={{ pathname: to, search }}

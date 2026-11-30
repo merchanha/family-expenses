@@ -50,6 +50,30 @@ export const envSchema = z
     AUTH_THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
     /** Per-IP limit on every route, same window (FOR-99). */
     DEFAULT_THROTTLE_LIMIT: z.coerce.number().int().positive().default(300),
+    /** AI Insights feature flag (#45): on only when exactly "true". Off by default. */
+    AI_INSIGHTS_ENABLED: z
+      .string()
+      .optional()
+      .transform((v) => v === 'true'),
+    /** `fake` = deterministic offline provider (dev/tests). Default: anthropic in production, fake elsewhere. */
+    AI_PROVIDER: z.enum(['anthropic', 'fake']).optional(),
+    AI_MODEL: z.string().min(1).default('claude-opus-5-5'),
+    /** Optional: without it the anthropic provider is "not available" (503), the app still boots (#45). */
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    /** Per household, per calendar day in the household timezone (#46). */
+    AI_DAILY_QUESTION_LIMIT: z.coerce.number().int().positive().default(20),
+    AI_DAILY_SUMMARY_LIMIT: z.coerce.number().int().positive().default(3),
+    AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(2048),
+    AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  })
+  .transform(({ AI_PROVIDER, ...e }) => ({
+    ...e,
+    AI_PROVIDER: AI_PROVIDER ?? (e.NODE_ENV === 'production' ? ('anthropic' as const) : ('fake' as const)),
+  }))
+  // The fake provider must never answer real users (#45).
+  .refine((e) => e.NODE_ENV !== 'production' || e.AI_PROVIDER !== 'fake', {
+    message: 'AI_PROVIDER=fake is not allowed in production',
+    path: ['AI_PROVIDER'],
   })
   .refine((e) => e.REFRESH_COOKIE_SAMESITE !== 'none' || e.REFRESH_COOKIE_SECURE, {
     message: 'REFRESH_COOKIE_SAMESITE=none requires REFRESH_COOKIE_SECURE=true',
