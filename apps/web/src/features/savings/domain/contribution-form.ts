@@ -1,5 +1,5 @@
 import { GOAL_TEXT_MAX, isoDateSchema, positiveMoneyStringSchema, z, type CreateContributionInput, type SavingsContribution } from '@tandem/shared';
-import { normalizeMoneyInput } from '@/lib/money';
+import { normalizeMoneyInput, toMoneyInput } from '@/lib/money';
 
 /**
  * Add/Edit contribution form (#35/#42). The date is required in the form (default today) and may
@@ -35,7 +35,7 @@ export type ContributionFormOutput = z.output<ReturnType<typeof contributionForm
 
 export function contributionFormDefaults(contribution: SavingsContribution | null, today: string, myUserId: string): ContributionFormValues {
   return {
-    amount: contribution?.amount ?? '',
+    amount: contribution ? toMoneyInput(contribution.amount) : '',
     contributionDate: contribution?.contributionDate ?? today,
     contributorId: contribution?.contributor.id ?? myUserId,
     notes: contribution?.notes ?? '',

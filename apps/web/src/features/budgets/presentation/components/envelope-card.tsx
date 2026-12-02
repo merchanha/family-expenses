@@ -110,7 +110,7 @@ function PaidBy({ dot, name, amount }: { dot: string; name: string; amount: stri
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className={cn('size-1.5 shrink-0 rounded-full', dot)} aria-hidden="true" />
-      <span className="truncate">{name}:</span>
+      <span title={name} className="truncate">{name}:</span>
       <span className="tabular text-on-surface">{amount}</span>
     </span>
   );

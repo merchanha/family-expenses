@@ -277,7 +277,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                         </>
                       )}
                     </span>
-                    <span className="max-w-full truncate">{p.label}</span>
+                    <span title={p.label} className="max-w-full truncate">{p.label}</span>
                   </label>
                 );
               })}

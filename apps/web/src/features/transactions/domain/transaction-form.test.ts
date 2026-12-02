@@ -58,4 +58,16 @@ describe('transactionFormSchema in English', () => {
     const out = transactionFormSchema.parse({ ...toFormValues(tx), amount: '1,234.50' });
     expect(out.amount).toBe('1234.50');
   });
+
+  it('pre-fills the edit amount with a decimal comma in Spanish, unchanged on save (PO #64/#76)', () => {
+    expect(toFormValues(tx).amount).toBe('128,50');
+    const out = transactionFormSchema.parse(toFormValues(tx));
+    expect(out.amount).toBe('128.50');
+    expect(changedFields(tx, out)).toEqual({});
+  });
+
+  it('keeps the dot when pre-filling in English', async () => {
+    await setTestLanguage('en');
+    expect(toFormValues(tx).amount).toBe('128.50');
+  });
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setTestLanguage } from '@/test/i18n';
-import { formatMoney, formatMoneyCompact, formatPercent, normalizeMoneyInput } from '@/lib/money';
+import { formatMoney, formatMoneyCompact, formatPercent, normalizeMoneyInput, toMoneyInput } from '@/lib/money';
 
 const norm = (s: string) => s.replace(/\s/g, ' ');
 
@@ -69,6 +69,19 @@ describe('normalizeMoneyInput (English input)', () => {
 
   it('leaves a comma decimal for the schema to reject', () => {
     expect(normalizeMoneyInput('128,5')).toBe('128,5');
+  });
+});
+
+describe('toMoneyInput (pre-filling money inputs, PO #64/#76)', () => {
+  it('uses the decimal comma in Spanish, with no thousands separators, and round-trips', () => {
+    expect(toMoneyInput('4400369.82', 'es-AR')).toBe('4400369,82');
+    expect(toMoneyInput('800', 'es-AR')).toBe('800');
+    expect(normalizeMoneyInput(toMoneyInput('4400369.82', 'es-AR'), 'es-AR')).toBe('4400369.82');
+  });
+
+  it('keeps the wire string in English and leaves non-decimals alone', () => {
+    expect(toMoneyInput('4400369.82', 'en-US')).toBe('4400369.82');
+    expect(toMoneyInput('', 'es-AR')).toBe('');
   });
 });
 

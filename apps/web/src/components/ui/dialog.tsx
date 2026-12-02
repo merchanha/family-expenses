@@ -34,7 +34,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 }
 
 /** Touch devices: don't open the on-screen keyboard before the user sees the dialog (PO #73). */
-function prefersNoAutoFocus(): boolean {
+export function prefersNoAutoFocus(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
 }
 

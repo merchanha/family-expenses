@@ -133,7 +133,7 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
           <div key={slot} className="flex items-center justify-between gap-space-sm">
             <dt className="flex min-w-0 items-center gap-1.5 text-on-surface-variant">
               <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', slot === 'PARTNER_1' ? 'bg-partner-1' : 'bg-partner-2')} />
-              <span className="truncate">{names[slot]}</span>
+              <span title={names[slot]} className="truncate">{names[slot]}</span>
             </dt>
             <dd>
               <MoneyAmount amount={goal.contributedByPartner[slot]} currency={goal.currency} className="text-on-surface" />

@@ -1,5 +1,5 @@
 import { GOAL_NAME_MAX, GOAL_TEXT_MAX, goalSplitPercentSchema, isoDateSchema, positiveMoneyStringSchema, z, type CreateSavingsGoalInput, type SavingsGoal } from '@tandem/shared';
-import { normalizeMoneyInput } from '@/lib/money';
+import { normalizeMoneyInput, toMoneyInput } from '@/lib/money';
 
 /**
  * Create/Edit goal form (#42): name, target (typed input normalised, kept a string), optional
@@ -46,7 +46,7 @@ export function goalFormDefaults(goal: SavingsGoal | null): GoalFormValues {
   const split = goal?.splitPartner1Percent ?? null;
   return {
     name: goal?.name ?? '',
-    targetAmount: goal?.targetAmount ?? '',
+    targetAmount: goal ? toMoneyInput(goal.targetAmount) : '',
     targetDate: goal?.targetDate ?? '',
     description: goal?.description ?? '',
     splitMode: split === null ? 'DEFAULT' : split === 50 ? 'EVEN' : 'CUSTOM',

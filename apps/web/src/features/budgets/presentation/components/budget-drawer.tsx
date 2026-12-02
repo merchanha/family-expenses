@@ -116,7 +116,8 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
             )}
           </fieldset>
 
-          <SheetFooter className="mt-auto flex-col gap-space-sm px-0 pb-space-lg sm:flex-col">
+          {/* SheetFooter is sticky (primitive); bleed to the sheet edges past the form padding. */}
+          <SheetFooter className="-mx-space-lg gap-space-sm px-space-lg pt-space-md pb-[calc(var(--spacing-space-lg)+env(safe-area-inset-bottom))]">
             <Button type="submit" disabled={isSubmitting || upsert.isPending}>
               {upsert.isPending ? t('common:actions.saving') : budget ? t('drawer.save') : t('drawer.set')}
             </Button>

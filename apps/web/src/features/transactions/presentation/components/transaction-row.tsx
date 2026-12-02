@@ -35,7 +35,7 @@ export function TransactionRow({ transaction: tx, onSelect }: TransactionRowProp
             <span aria-hidden="true">·</span>
             <span className="shrink-0 tabular">{formatCalendarDate(tx.transactionDate)}</span>
           </span>
-          <span className="hidden truncate md:inline">{t('row.addedBy', { name: tx.createdBy.name })}</span>
+          <span title={tx.createdBy.name} className="hidden truncate md:inline">{t('row.addedBy', { name: tx.createdBy.name })}</span>
         </span>
       </div>
     </>
