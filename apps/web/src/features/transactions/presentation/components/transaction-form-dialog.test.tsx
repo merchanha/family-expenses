@@ -77,7 +77,7 @@ describe('Add/Edit Transaction modal', () => {
     expect(within(payers).getByRole('radio', { name: 'Alex Morgan' })).toBeChecked();
     await userEvent.click(within(payers).getByRole('radio', { name: 'Maya Lopez' }));
 
-    await userEvent.type(within(dialog).getByLabelText('Transaction amount'), '1.234,50');
+    await userEvent.type(within(dialog).getByLabelText('Transaction amount'), '1,234.50');
     await userEvent.type(within(dialog).getByLabelText('Description'), 'Supermarket');
     const select = within(dialog).getByLabelText('Category');
     await waitFor(() => expect(within(select).getByRole('option', { name: 'Rent & Housing' })).toBeInTheDocument());
@@ -129,7 +129,8 @@ describe('Add/Edit Transaction modal', () => {
     await waitFor(() => expect(within(select).getByRole('option', { name: 'Groceries & Food' })).toBeInTheDocument());
     await userEvent.selectOptions(select, 'c1');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save Transaction' }));
-    expect(await within(dialog).findByText('This category is inactive')).toBeInTheDocument();
+    // Translated from the error code, not the API's English message (PO #63).
+    expect(await within(dialog).findByText('This category is deactivated. Choose another one.')).toBeInTheDocument();
     expect(select).toHaveAttribute('aria-invalid', 'true');
   });
 

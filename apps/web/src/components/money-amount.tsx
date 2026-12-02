@@ -23,7 +23,7 @@ export function MoneyAmount({ amount, type, currency, className }: MoneyAmountPr
   const formatted = formatMoney(amount, currency ? { currency } : undefined);
   return (
     <span className={cn('tabular whitespace-nowrap', type && TONE[type], className)}>
-      {type ? `${SIGN[type]}${formatted}` : formatted}
+      {type ? `${SIGN[type]}${formatted}` : formatted.replace(/^-/, '−')}
     </span>
   );
 }

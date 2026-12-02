@@ -1,7 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
-import { ApiErrorCode, type ApiError } from '@tandem/shared';
+import { ApiErrorCode, isApiErrorCode, type ApiError } from '@tandem/shared';
 import { DomainError, type DomainErrorKind } from './domain-error';
 
 const STATUS_BY_KIND: Record<DomainErrorKind, number> = {
@@ -36,6 +36,24 @@ export function logDetail(exception: unknown): string {
     return `${exception.constructor.name}${code}`;
   }
   return exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
+}
+
+/** P7 (FOR-120): every error body carries a stable code, so the web can always translate it. */
+function codeForStatus(statusCode: number): ApiErrorCode {
+  switch (statusCode) {
+    case HttpStatus.UNAUTHORIZED:
+      return ApiErrorCode.UNAUTHENTICATED;
+    case HttpStatus.FORBIDDEN:
+      return ApiErrorCode.FORBIDDEN;
+    case HttpStatus.NOT_FOUND:
+      return ApiErrorCode.NOT_FOUND;
+    case HttpStatus.CONFLICT:
+      return ApiErrorCode.CONFLICT;
+    case HttpStatus.TOO_MANY_REQUESTS:
+      return ApiErrorCode.TOO_MANY_REQUESTS;
+    default:
+      return statusCode >= 500 ? ApiErrorCode.INTERNAL_ERROR : ApiErrorCode.BAD_REQUEST;
+  }
 }
 
 @Catch()
@@ -88,16 +106,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? rawMessage
         : exception.message;
 
-    const body: ApiError = { statusCode, message };
+    const body: ApiError = { statusCode, message, error: codeForStatus(statusCode) };
     if (Array.isArray(obj.issues)) {
       body.issues = obj.issues as ApiError['issues'];
       body.error = ApiErrorCode.VALIDATION_FAILED;
-    } else if (statusCode === HttpStatus.TOO_MANY_REQUESTS) {
-      body.error = ApiErrorCode.TOO_MANY_REQUESTS;
-    } else if (typeof obj.error === 'string') {
+    } else if (statusCode !== HttpStatus.TOO_MANY_REQUESTS && isApiErrorCode(obj.error)) {
+      // Only our own codes pass through; Nest's phrases ("Not Found", "Bad Request") are not codes.
       body.error = obj.error;
-    } else if (statusCode === HttpStatus.UNAUTHORIZED) {
-      body.error = ApiErrorCode.UNAUTHENTICATED;
     }
     return body;
   }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Info, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { clearFlashNotice, peekFlashNotice } from '@/lib/flash-notice';
@@ -7,6 +8,7 @@ import { clearFlashNotice, peekFlashNotice } from '@/lib/flash-notice';
 /** Non-blocking, dismissible notice shown once on the first app page after a flow (FOR-97). */
 export function FlashNotice() {
   const [message, setMessage] = useState(peekFlashNotice);
+  const { t } = useTranslation();
   useEffect(() => {
     if (message) clearFlashNotice();
   }, [message]);
@@ -18,7 +20,7 @@ export function FlashNotice() {
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Dismiss notice"
+        aria-label={t('flash.dismiss')}
         className="absolute top-2 right-2"
         onClick={() => setMessage(null)}
       >

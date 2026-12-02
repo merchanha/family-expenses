@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { NotificationPreferences } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { ErrorState, queryErrorMessage } from '@/components/error-state';
 import { FormAlert } from '@/components/form-alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,23 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { useAlertPreferences } from '@/features/notifications/application/use-alert-preferences';
 import { useUpdateAlertPreferences } from '@/features/notifications/application/use-update-alert-preferences';
 
-const OPTIONS: { key: keyof NotificationPreferences; label: string; description: string }[] = [
-  {
-    key: 'budgetAlerts',
-    label: 'Budget alerts',
-    description: 'When a category reaches 80%, 90% or 100% of its monthly budget.',
-  },
-  {
-    key: 'spendingIncreaseAlerts',
-    label: 'Spending increase alerts',
-    description: 'When spending is up significantly compared with the same days last month.',
-  },
-  {
-    key: 'goalAlerts',
-    label: 'Goal milestone alerts',
-    description: 'When a savings goal reaches 25%, 50%, 75% or 100% of its target.',
-  },
-];
+const OPTIONS: (keyof NotificationPreferences)[] = ['budgetAlerts', 'spendingIncreaseAlerts', 'goalAlerts'];
 
 function PreferenceSwitch({
   label,
@@ -69,37 +54,38 @@ export function AlertPreferencesDialog({ open, onOpenChange }: AlertPreferencesD
   const preferences = useAlertPreferences();
   const update = useUpdateAlertPreferences();
   const current = preferences.data;
+  const { t } = useTranslation('notifications');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-space-lg">
         <DialogHeader>
-          <DialogTitle>Alert Preferences</DialogTitle>
+          <DialogTitle>{t('preferences.title')}</DialogTitle>
           <DialogDescription>
-            These settings are just for you. Turning an alert off hides it from your list and badge; your partner still sees it.
+            {t('preferences.description')}
           </DialogDescription>
         </DialogHeader>
         {preferences.isPending && (
-          <div className="flex flex-col gap-space-sm" aria-label="Loading alert preferences">
+          <div className="flex flex-col gap-space-sm" aria-label={t('preferences.loading')}>
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </div>
         )}
         {preferences.isError && (
-          <ErrorState error={preferences.error} onRetry={() => void preferences.refetch()} title="Couldn't load your preferences" />
+          <ErrorState error={preferences.error} onRetry={() => void preferences.refetch()} title={t('preferences.loadError')} />
         )}
         {current && (
           <div className="flex flex-col gap-space-sm">
-            <FormAlert message={update.isError ? `Couldn't save your preferences. ${queryErrorMessage(update.error)}` : null} />
-            {OPTIONS.map((option) => (
+            <FormAlert message={update.isError ? t('preferences.saveError', { reason: queryErrorMessage(update.error) }) : null} />
+            {OPTIONS.map((key) => (
               <PreferenceSwitch
-                key={option.key}
-                label={option.label}
-                description={option.description}
-                checked={update.isPending && update.variables ? update.variables[option.key] : current[option.key]}
+                key={key}
+                label={t(`preferences.${key}`)}
+                description={t(`preferences.${key}Description`)}
+                checked={update.isPending && update.variables ? update.variables[key] : current[key]}
                 disabled={update.isPending}
-                onChange={(checked) => update.mutate({ ...current, [option.key]: checked })}
+                onChange={(checked) => update.mutate({ ...current, [key]: checked })}
               />
             ))}
           </div>

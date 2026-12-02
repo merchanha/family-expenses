@@ -9,10 +9,16 @@ import { normalizeMoneyInput } from '@/lib/money';
 export function contributionFormSchema(today: string) {
   return z
     .object({
-      amount: z.string().trim().min(1, 'Amount is required').transform(normalizeMoneyInput).pipe(positiveMoneyStringSchema),
-      contributionDate: isoDateSchema.refine((d) => d <= today, "The date can't be in the future"),
-      contributorId: z.string().min(1, 'Choose who contributed'),
-      notes: z.string().trim().max(GOAL_TEXT_MAX, `Use at most ${GOAL_TEXT_MAX} characters`),
+      // Messages are chosen on the web by issue kind + field (lib/i18n/zod-issues.ts, PO #63).
+      amount: z
+        .string()
+        .trim()
+        .min(1)
+        .transform((v) => normalizeMoneyInput(v))
+        .pipe(positiveMoneyStringSchema),
+      contributionDate: isoDateSchema.refine((d) => d <= today, 'validation:custom.futureDate'),
+      contributorId: z.string().min(1),
+      notes: z.string().trim().max(GOAL_TEXT_MAX),
     })
     .transform(
       (v): Required<CreateContributionInput> => ({

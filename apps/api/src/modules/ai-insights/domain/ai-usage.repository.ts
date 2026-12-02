@@ -1,4 +1,4 @@
-import type { AiSummaryContent } from '@tandem/shared';
+import type { AiSummaryContent, Locale } from '@tandem/shared';
 
 export type AiUsageKind = 'QUESTION' | 'SUMMARY';
 
@@ -21,8 +21,8 @@ export interface StoredSummary {
   generatedAt: Date;
 }
 
-/** Cached monthly summary per household + month (#48). */
+/** Cached monthly summary per household + month (#48) + language (#61). No cross-language fallback. */
 export abstract class AiSummaryRepository {
-  abstract find(householdId: string, year: number, month: number): Promise<StoredSummary | null>;
-  abstract upsert(householdId: string, summary: StoredSummary): Promise<void>;
+  abstract find(householdId: string, year: number, month: number, locale: Locale): Promise<StoredSummary | null>;
+  abstract upsert(householdId: string, locale: Locale, summary: StoredSummary): Promise<void>;
 }

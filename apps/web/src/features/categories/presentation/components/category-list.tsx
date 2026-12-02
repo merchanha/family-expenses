@@ -1,5 +1,6 @@
 import { ArchiveRestore, Pencil, Trash2 } from 'lucide-react';
 import type { Category } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usageLabel } from '@/features/categories/domain/category-display';
@@ -14,6 +15,7 @@ interface CategoryListProps {
 }
 
 export function CategoryList({ categories, onEdit, onRemove, onReactivate, reactivatingId }: CategoryListProps) {
+  const { t } = useTranslation('categories');
   return (
     <ul className="divide-y divide-hairline-subtle overflow-hidden rounded-lg border border-hairline bg-surface-container-lowest shadow-level-1">
       {categories.map((c) => (
@@ -22,20 +24,20 @@ export function CategoryList({ categories, onEdit, onRemove, onReactivate, react
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-space-sm">
               <span className="truncate text-label-md text-on-surface">{c.name}</span>
-              {c.isDefault && <Badge variant="secondary" className="bg-surface-container text-on-surface-variant">Default</Badge>}
-              {!c.isActive && <Badge variant="outline">Inactive</Badge>}
+              {c.isDefault && <Badge variant="secondary" className="bg-surface-container text-on-surface-variant">{t('badgeDefault')}</Badge>}
+              {!c.isActive && <Badge variant="outline">{t('badgeInactive')}</Badge>}
             </span>
             <span className="text-body-sm text-on-surface-variant tabular">{usageLabel(c.transactionCount)}</span>
           </div>
           {c.isActive ? (
             <div className="flex shrink-0 items-center">
-              <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => onEdit(c)}>
+              <Button variant="ghost" size="icon" aria-label={t('editAria', { name: c.name })} onClick={() => onEdit(c)}>
                 <Pencil />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`${c.transactionCount > 0 ? 'Deactivate' : 'Delete'} ${c.name}`}
+                aria-label={c.transactionCount > 0 ? t('deactivateAria', { name: c.name }) : t('deleteAria', { name: c.name })}
                 onClick={() => onRemove(c)}
               >
                 <Trash2 />
@@ -47,10 +49,10 @@ export function CategoryList({ categories, onEdit, onRemove, onReactivate, react
               size="sm"
               disabled={reactivatingId === c.id}
               onClick={() => onReactivate(c)}
-              aria-label={`Reactivate ${c.name}`}
+              aria-label={t('reactivateAria', { name: c.name })}
             >
               <ArchiveRestore aria-hidden="true" />
-              Reactivate
+              {t('reactivate')}
             </Button>
           )}
         </li>

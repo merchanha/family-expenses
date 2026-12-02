@@ -568,6 +568,28 @@ When creating issues in Linear, put the ID in the title prefix:
 
 ---
 
+### Milestone P7 — Internationalization (Spanish / English)
+
+**Goal:** The whole app in Spanish (default) and English, chosen per person. Added after the MVP plan on 2026-11-30 at the user's request.
+
+**User decisions (2026-11-30):** react-i18next (`i18next` + `react-i18next`); the language is saved on the account (`User.locale`), with a browser-saved choice on the sign-in pages and Spanish otherwise; alerts store structured values and the web renders them in the viewer's language; money, dates and numbers follow the language (`es-AR` / `en-US`), still in ARS.
+
+| ID | Issue | Area | Notes |
+|---|---|---|---|
+| P7-DEC | Terminology glossary, register, default category names, AI summary cache per language | product | FOR-116 |
+| P7-001 | User language preference on the account | backend | FOR-117, migration |
+| P7-002 | Structured alert data (type + values) | backend | FOR-118, supersedes the English snapshot of #29 for new rows |
+| P7-003 | Co-pilot answers in the user's language; grounding in both formats | backend | FOR-119, closes FOR-114 |
+| P7-004 | Stable error codes for user-facing API errors | backend | FOR-120 |
+| P7-005 | i18n foundation, detection, locale-aware formatters | frontend | FOR-121 |
+| P7-006 | Translate every screen, form and validation message | frontend | FOR-122 |
+| P7-007 | Language switcher (Settings + sign-in pages) | frontend | FOR-123 |
+| P7-008 | Alerts and API errors rendered in the viewer's language | frontend | FOR-124 |
+
+**Exit criteria:** Every screen, alert, error and Co-pilot answer appears in the viewer's language; Spanish by default; the choice follows the account.
+
+---
+
 ## 7. Cross-cutting work (create as ongoing Linear issues/labels)
 
 | ID | Issue | When |
@@ -778,3 +800,44 @@ Provider, data scope and cost guardrails (#45, #46, #47) were decided by the use
 | 56 | API contract (FOR-86–93) | New `packages/shared/src/ai.ts`: `aiStatusSchema`, `aiUsageSchema`, `aiMonthlySummarySchema`, `aiSuggestionSchema`, `generateMonthlySummarySchema`, `askQuestionSchema`, `askQuestionResponseSchema`, enums `AiHighlightKind`, `AiSuggestionKind`. Routes: `GET /api/ai/status`, `GET` + `POST /api/ai/monthly-summary`, `POST /api/ai/questions`. All behind the JWT + household guard; another household's data is unreachable by construction. | Contract first, per CLAUDE.md §8. |
 
 Migration in P6: `AiUsage` + `AiUsageKind` (#46) and `AiMonthlySummary` (#48). No other schema change. No deps beyond `ai` and `@ai-sdk/anthropic` (user-approved).
+
+### Decisions (resolved in P7 — 2026-11-30, PO)
+
+The user fixed react-i18next, `User.locale` (`ES|EN`, default `ES`), web-rendered alerts from structured values, and `es-AR` / `en-US` formats in ARS (see Milestone P7). The rest is decided here (FOR-116).
+
+| # | Decision | Choice | Rationale |
+|---|---|---|---|
+| 57 | Glossary (FOR-116) | Spanish terms are the **P7 glossary below**, used exactly in UI copy, alerts, errors and the Co-pilot prompt. **Stays in English: the brand "Tandem Finance" and the product word "Tandem"** only. Everything else is translated. | One word per concept, same as CLAUDE.md §5 does for English. |
+| 58 | Spanish register | **Argentine voseo** ("Registrá un gasto", "Elegí una categoría", "Tenés 2 alertas"), informal, no "usted". Impersonal labels where natural ("Iniciar sesión"). | Users are a couple in Argentina; voseo is what local consumer finance apps use (Mercado Pago, Ualá). "Tú" sounds foreign; "usted" is cold for a personal app. |
+| 59 | Default category names | `@tandem/shared` keeps `DEFAULT_CATEGORIES` with **both names per template** (`name: { ES, EN }`, Spanish names in the table below). Seeded **once, at household creation, in the creator's `User.locale`**. **Category names are user data: never translated afterwards**, not when either partner changes language, and **existing households are unchanged** (no migration of names). | Translating stored names would fight user edits and break the "deactivate, never delete" history. |
+| 60 | Sign-in pages and sign-up | Public pages use the **browser-saved choice** (localStorage key `tandem:locale`, `es`\|`en`), else **`es`** (browser language is **not** sniffed, so Argentina gets Spanish). The switcher on those pages writes that key. **Sign-up sends it as optional `locale`** (absent → `ES`). **After sign-in the account locale wins** and is written back to `tandem:locale`, so the sign-in page matches next time. Changing the language in Settings updates `User.locale` (and the key) immediately; no reload. | The choice made before sign-up carries over; one source of truth once signed in. |
+| 61 | AI summary per language | Cache key becomes **household + month + locale** (`@@unique([householdId, year, month, locale])`). Existing rows are backfilled **`EN`** (they were generated in English). **Locale comes from the authenticated user's `User.locale` on the server**, never a client param. `GET` returns only the summary in the viewer's locale (else `null`; no cross-language fallback). **Each generation counts one unit toward the same household daily summary cap** (#46, default 3, shared by both partners and languages). Co-pilot Q&A answers in the asker's locale; same question cap. Fake provider produces deterministic output in each locale. | Simple, honest cost model; partners with different languages each pay for their own copy from the shared allowance. |
+| 62 | Older alerts | Notification rows **without structured values** (created before P7) render their **stored English title and description as is**, in any language. No backfill. New rows keep storing the English text as a fallback alongside the type and values. | Rewriting history isn't worth it; the fallback keeps unknown future types readable. |
+| 63 | Validation and API errors | **Form validation** messages are translated on the web with an i18n Zod error map keyed by **issue code + field** (e.g. `too_small` on `amount` → "El monto tiene que ser mayor a 0"). Shared schemas keep their English `message`s (developer-facing; the API's 400 body is unchanged). **API errors** are shown by translating the **`error` code** (`ApiErrorCode`, P7-004). **Fallbacks:** unknown code → generic copy by status (400 "Revisá los datos ingresados.", 404 "No lo encontramos.", 409 "Hay un conflicto con datos existentes.", 422 "No se puede hacer esta operación.", 5xx "Algo salió mal. Probá de nuevo."). **The raw API `message` is never shown to users.** A missing translation key falls back to English, then to the key; tests assert no missing keys in `es` or `en`. | Stable codes, not English sentences, are the contract between API and UI. |
+| 64 | Formats | Money via `Intl.NumberFormat(locale, { style: 'currency', currency: 'ARS' })`: `es-AR` → `$ 1.234,50`, `en-US` → `ARS 1,234.50`. Percentages `82,50 %` / `82.50%`. Dates `es-AR` → `30/11/2026`, `en-US` → `11/30/2026`; month headers "Noviembre 2026" (first letter capitalized) / "November 2026". **Amount input in `es` accepts a comma as the decimal separator** (no thousands separators typed); the web normalizes to the decimal string `"1234.50"` before sending. The web still only formats; no money math moves to the client. | Matches how people in Argentina type and read amounts. |
+| 65 | Compact chart axis labels (FOR-126) | **FE normalizes** `formatMoneyCompact` in `es-AR` to **one non-breaking space after `$` for every value**: `$ 0`, `$ 150 k`, `$ 1,2 M` (same spacing as `formatMoney`, `$ 1.234,50`). Keep the browser's compact suffix (`k`/`M`) and decimals. `en-US` stays as the browser renders it (`ARS 0`, `ARS 150K`). Negative values follow the same rule (`-$ 2 k`). | One axis must not mix `$ 0` with `$150 k`; the full amounts already use `$ `. |
+
+#### P7 glossary (ES ↔ EN)
+
+| English | Spanish | | English | Spanish |
+|---|---|---|---|---|
+| Household / Shared Space | Hogar / Espacio compartido | | Dashboard | Panel |
+| Partner 1 / Partner 2 | Integrante 1 / Integrante 2 | | Transactions | Movimientos |
+| All Shared (partner filter) | Todos | | Income / Expense | Ingreso / Gasto |
+| created by / paid by | creado por / pagado por | | Categories & Budgets | Categorías y presupuestos |
+| category / envelope | categoría / sobre | | Savings Goals | Metas de ahorro |
+| budget | presupuesto | | Notifications & Alerts | Notificaciones y alertas |
+| Net Cash Flow Buffer | Colchón de flujo neto | | Settings & Household | Configuración y hogar |
+| Available Balance | Saldo disponible | | Sign in / Create account | Iniciar sesión / Crear cuenta |
+| savings rate | tasa de ahorro | | Reset password | Restablecer contraseña |
+| budget utilization | uso del presupuesto | | Sign out | Cerrar sesión |
+| within / approaching / exceeded | dentro del presupuesto / cerca del límite / excedido | | invite / invitation | invitar / invitación |
+| savings goal / contribution | meta de ahorro / aporte | | default split | reparto predeterminado |
+| Financial Progress | Progreso financiero | | monthly spending variation | variación del gasto mensual |
+| notification / alert | notificación / alerta | | suggestion | sugerencia |
+| AI Insights | Análisis con IA | | Generate summary / Regenerate | Generar resumen / Regenerar |
+| Tandem Co-pilot | Copiloto Tandem | | Tandem Finance (brand) | Tandem Finance |
+
+Default category names (ES): Alquiler y vivienda · Supermercado y comida · Servicios · Transporte · Ocio y entretenimiento · Salud · Compras · Suscripciones · Viajes · Educación y desarrollo personal · Ahorro, inversiones y deudas · Otros · Sueldo · Trabajo independiente · Ingresos adicionales · Otros ingresos (same order as `DEFAULT_CATEGORIES`).
+
+Migrations in P7: `User.locale` (P7-001), structured alert values live in the existing `Notification.metadata` JSON (P7-002, no migration), `AiMonthlySummary.locale` + new unique key (#61). No deps beyond `i18next` and `react-i18next` (user-approved).

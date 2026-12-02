@@ -12,6 +12,7 @@ import {
   InvalidCredentialsError,
   InvalidRefreshTokenError,
   InvalidResetTokenError,
+  UserNotFoundError,
 } from '../domain/auth.errors';
 import { AuthSettings } from '../domain/auth-settings';
 import { LoginUseCase } from './login.use-case';
@@ -21,6 +22,7 @@ import { RegisterUseCase } from './register.use-case';
 import { RequestPasswordResetUseCase } from './request-password-reset.use-case';
 import { ResetPasswordUseCase } from './reset-password.use-case';
 import { SessionIssuer } from './session-issuer';
+import { UpdateLocaleUseCase } from './update-locale.use-case';
 import { UpdateProfileUseCase } from './update-profile.use-case';
 
 const DAY = 86_400_000;
@@ -47,6 +49,7 @@ function setup() {
     requestReset: new RequestPasswordResetUseCase(users, resetTokens, mail, settings, clock),
     resetPassword: new ResetPasswordUseCase(resetTokens, hasher, clock),
     updateProfile: new UpdateProfileUseCase(users),
+    updateLocale: new UpdateLocaleUseCase(users),
   };
 }
 
@@ -63,6 +66,14 @@ describe('RegisterUseCase', () => {
     expect(t.refreshTokens.rows).toHaveLength(1);
     expect(t.refreshTokens.rows[0].tokenHash).toBe(hashToken(session.refreshToken));
     expect(session.refreshTokenExpiresAt.getTime()).toBe(t.clock.now().getTime() + 30 * DAY);
+  });
+
+  it('defaults the language to ES and accepts an optional locale (P7)', async () => {
+    const t = setup();
+    const a = await t.register.execute(ana);
+    const b = await t.register.execute({ name: 'Ben', email: 'ben@test.local', password: 'correct-horse', locale: 'EN' });
+    expect((await t.users.findById(a.userId))?.locale).toBe('ES');
+    expect((await t.users.findById(b.userId))?.locale).toBe('EN');
   });
 
   it('rejects a duplicate email', async () => {
@@ -192,5 +203,23 @@ describe('UpdateProfileUseCase', () => {
     const s = await t.register.execute(ana);
     await t.updateProfile.execute({ userId: s.userId }, { name: 'Ana María' });
     expect((await t.users.findById(s.userId))?.name).toBe('Ana María');
+  });
+});
+
+describe('UpdateLocaleUseCase (P7)', () => {
+  it("changes only the caller's own language", async () => {
+    const t = setup();
+    const a = await t.register.execute(ana);
+    const b = await t.register.execute({ name: 'Ben', email: 'ben@test.local', password: 'correct-horse' });
+    await t.updateLocale.execute({ userId: a.userId }, { locale: 'EN' });
+    expect((await t.users.findById(a.userId))?.locale).toBe('EN');
+    expect((await t.users.findById(b.userId))?.locale).toBe('ES');
+    await t.updateLocale.execute({ userId: a.userId }, { locale: 'ES' });
+    expect((await t.users.findById(a.userId))?.locale).toBe('ES');
+  });
+
+  it('rejects an unknown user', async () => {
+    const t = setup();
+    await expect(t.updateLocale.execute({ userId: 'nope' }, { locale: 'EN' })).rejects.toBeInstanceOf(UserNotFoundError);
   });
 });

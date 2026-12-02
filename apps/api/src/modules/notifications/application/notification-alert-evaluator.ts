@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Decimal from 'decimal.js';
-import { BUDGET_ALERT_THRESHOLDS, GOAL_MILESTONES, type BudgetAlertThreshold } from '@tandem/shared';
+import { BUDGET_ALERT_THRESHOLDS, GOAL_MILESTONES, NOTIFICATION_VALUES_VERSION, type BudgetAlertThreshold } from '@tandem/shared';
 import { Clock } from '../../../common/clock';
 import { shiftMonth, todayInTimeZone } from '../../../common/period';
 import { resolveComparisonPeriods } from '../../financial-progress';
@@ -86,6 +86,8 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
       if (milestone === null) return;
       const { currency } = await this.facts.householdSettings(householdId);
       const metadata = {
+        version: NOTIFICATION_VALUES_VERSION,
+        currency,
         goalId: goal.goalId,
         goalName: goal.goalName,
         milestone,
@@ -98,7 +100,7 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
         type: 'GOAL_MILESTONE',
         metadata,
         dedupeKey: goalMilestoneKey(goal.goalId, milestone),
-        ...goalMilestoneCopy({ ...metadata, currency }),
+        ...goalMilestoneCopy(metadata),
       });
     });
   }
@@ -122,6 +124,8 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
     if (!decision) return;
 
     const metadata = {
+      version: NOTIFICATION_VALUES_VERSION,
+      currency: cur.settings.currency,
       categoryId,
       categoryName: facts.categoryName,
       year: cur.year,
@@ -136,7 +140,7 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
       type: 'BUDGET_THRESHOLD',
       metadata,
       dedupeKey: keyOf(decision.threshold),
-      ...budgetAlertCopy({ ...metadata, currency: cur.settings.currency }),
+      ...budgetAlertCopy(metadata),
     });
   }
 
@@ -154,6 +158,8 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
       this.facts.expensesBetween(householdId, periods.previous.from, periods.previous.to),
     ]);
     const base = {
+      version: NOTIFICATION_VALUES_VERSION,
+      currency: cur.settings.currency,
       year: cur.year,
       month: cur.month,
       currentFrom: periods.current.from,
@@ -188,7 +194,6 @@ export class NotificationAlertEvaluator extends AlertEvaluator {
           ...metadata,
           currentPeriod: periods.current,
           previousPeriod: periods.previous,
-          currency: cur.settings.currency,
         }),
       });
     };

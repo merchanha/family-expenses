@@ -1,12 +1,13 @@
 import { RefreshCw, Sparkles } from 'lucide-react';
 import type { AiMonthlySummary } from '@tandem/shared';
+import { Trans, useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState } from '@/components/error-state';
 import { FormAlert } from '@/components/form-alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { relativeTime } from '@/features/notifications';
-import { aiErrorMessage, HIGHLIGHT_LABELS } from '@/features/ai-insights/domain/ai-display';
+import { aiErrorMessage, highlightLabel } from '@/features/ai-insights/domain/ai-display';
 import { AiPanel, CopilotMark } from '@/features/ai-insights/presentation/components/ai-panel';
 import { AiText } from '@/features/ai-insights/presentation/components/ai-text';
 import { SuggestionList } from '@/features/ai-insights/presentation/components/suggestion-list';
@@ -45,17 +46,21 @@ export function MonthlySummaryCard({
   search,
 }: MonthlySummaryCardProps) {
   const hasSummary = !!summary;
+  const { t } = useTranslation('ai');
   const description = summary ? (
-    <>
-      Generated <time dateTime={summary.generatedAt}>{relativeTime(summary.generatedAt, timeZone).toLowerCase()}</time>
-    </>
+    <Trans
+      t={t}
+      i18nKey="summary.generated"
+      values={{ when: relativeTime(summary.generatedAt, timeZone).toLowerCase() }}
+      components={{ time: <time dateTime={summary.generatedAt} /> }}
+    />
   ) : (
-    `What Co-pilot sees in ${monthLabel}`
+    t('summary.description', { month: monthLabel })
   );
 
   return (
     <AiPanel
-      title={`${monthLabel} summary`}
+      title={t('summary.title', { month: monthLabel })}
       description={description}
       icon={
         <CopilotMark>
@@ -72,7 +77,7 @@ export function MonthlySummaryCard({
               disabled={isGenerating || blockedReason !== null}
             >
               {hasSummary ? <RefreshCw aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
-              {isGenerating ? 'Generating…' : hasSummary ? 'Regenerate' : 'Generate summary'}
+              {isGenerating ? t('summary.generating') : hasSummary ? t('summary.regenerate') : t('summary.generate')}
             </Button>
             {allowance && <span className="text-body-sm text-on-surface-variant">{allowance}</span>}
           </div>
@@ -83,27 +88,27 @@ export function MonthlySummaryCard({
       <FormAlert message={generateError && blockedReason === null ? aiErrorMessage(generateError, timeZone) : null} />
 
       {isLoading ? (
-        <div className="flex flex-col gap-space-sm" aria-label="Loading summary">
+        <div className="flex flex-col gap-space-sm" aria-label={t('summary.loading')}>
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-5/6" />
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : loadError ? (
-        <ErrorState error={loadError} onRetry={onRetryLoad} title="Couldn't load the summary" />
+        <ErrorState error={loadError} onRetry={onRetryLoad} title={t('summary.loadError')} />
       ) : !summary ? (
         <EmptyState
           icon={Sparkles}
-          title={`No summary for ${monthLabel} yet`}
-          description="Generate one when you're ready. Co-pilot only reads your recorded data; it never changes anything."
+          title={t('summary.empty', { month: monthLabel })}
+          description={t('summary.emptyHint')}
         />
       ) : (
         <div className="flex flex-col gap-space-md" aria-busy={isGenerating}>
           <AiText text={summary.narrative} className="text-body-lg" />
           {summary.highlights.length > 0 && (
-            <ul aria-label="Highlights" className="flex flex-col gap-space-sm">
+            <ul aria-label={t('summary.highlights')} className="flex flex-col gap-space-sm">
               {summary.highlights.map((h, i) => (
                 <li key={i} className="flex flex-col gap-1 rounded-base bg-surface-container-low px-space-md py-space-sm sm:flex-row sm:items-baseline sm:gap-space-sm">
-                  <span className="shrink-0 text-label-sm uppercase text-on-surface-variant">{HIGHLIGHT_LABELS[h.kind]}</span>
+                  <span className="shrink-0 text-label-sm uppercase text-on-surface-variant">{highlightLabel(h.kind)}</span>
                   <span className="text-body-md text-on-surface">{h.text}</span>
                 </li>
               ))}

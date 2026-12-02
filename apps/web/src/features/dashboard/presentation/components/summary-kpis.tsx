@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, PiggyBank, Wallet } from 'lucide-react';
 import type { PeriodSummaryResponse } from '@tandem/shared';
@@ -21,45 +22,46 @@ function isZero(amount: string): boolean {
 export function SummaryKpis({ summary }: { summary: PeriodSummaryResponse }) {
   const net = summary.netCashFlowBuffer;
   const negative = isNegative(net);
+  const { t } = useTranslation('dashboard');
   return (
     <div className="grid gap-gutter sm:grid-cols-2">
       <KpiCard
-        label="Total income"
+        label={t('kpis.income')}
         icon={ArrowDownLeft}
         value={<MoneyAmount amount={summary.income} currency={summary.currency} className={WRAP} />}
         valueTitle={formatMoney(summary.income, { currency: summary.currency })}
-        footer={<span className="text-positive-text">Money in this month</span>}
+        footer={<span className="text-positive-text">{t('kpis.incomeFooter')}</span>}
       />
       <KpiCard
-        label="Total expenses"
+        label={t('kpis.expenses')}
         icon={ArrowUpRight}
         value={<MoneyAmount amount={summary.expenses} currency={summary.currency} className={WRAP} />}
         valueTitle={formatMoney(summary.expenses, { currency: summary.currency })}
-        footer={<span className="tabular">{summary.transactionCount} transaction{summary.transactionCount === 1 ? '' : 's'}</span>}
+        footer={<span className="tabular">{t('kpis.transactions', { count: summary.transactionCount })}</span>}
       />
       <KpiCard
-        label="Net Cash Flow Buffer"
+        label={t('kpis.buffer')}
         icon={Wallet}
         value={<MoneyAmount amount={net} currency={summary.currency} className={cn(WRAP, negative && 'text-negative')} />}
         valueTitle={formatMoney(net, { currency: summary.currency })}
         badge={
           <span className={negative ? 'rounded-full bg-negative-container px-2 py-0.5 text-label-sm text-danger-text' : 'rounded-full bg-positive-container px-2 py-0.5 text-label-sm text-positive-text'}>
-            {negative ? 'Overspent' : 'Liquid'}
+            {negative ? t('kpis.overspent') : t('kpis.liquid')}
           </span>
         }
-        footer="Income − expenses, before savings"
+        footer={t('kpis.bufferFooter')}
       />
       <KpiCard
-        label="Savings & Investing"
+        label={t('kpis.savings')}
         icon={PiggyBank}
         value={<MoneyAmount amount={summary.savingsContributions} currency={summary.currency} className={WRAP} />}
         valueTitle={formatMoney(summary.savingsContributions, { currency: summary.currency })}
         footer={
           <div className="flex flex-col gap-1">
-            <span>{isZero(summary.savingsContributions) ? 'No contributions this month' : 'Saved to goals this month'}</span>
+            <span>{isZero(summary.savingsContributions) ? t('kpis.noContributions') : t('kpis.savedToGoals')}</span>
             <dl className="flex flex-col gap-0.5">
               <div className="flex flex-wrap justify-between gap-x-space-sm">
-                <dt>Available balance</dt>
+                <dt>{t('kpis.availableBalance')}</dt>
                 <dd>
                   <MoneyAmount
                     amount={summary.availableBalance}
@@ -69,12 +71,12 @@ export function SummaryKpis({ summary }: { summary: PeriodSummaryResponse }) {
                 </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-x-space-sm">
-                <dt>Savings rate</dt>
+                <dt>{t('kpis.savingsRate')}</dt>
                 <dd className="tabular text-on-surface">{formatPercent(summary.savingsRate)}</dd>
               </div>
             </dl>
             <Link to="/goals" className="inline-flex min-h-10 items-center gap-1 self-start text-label-md text-secondary hover:underline">
-              View savings goals
+              {t('kpis.viewGoals')}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>

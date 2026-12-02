@@ -10,7 +10,7 @@ import {
 import { Clock } from '../src/common/clock';
 import { FixedClock } from '../src/common/testing/fakes';
 import { AiSettings } from '../src/modules/ai-insights/application/ai-settings';
-import { UNVERIFIED_ANSWER } from '../src/modules/ai-insights/domain/prompts';
+import { REFUSAL_ANSWER, UNVERIFIED_ANSWER } from '../src/modules/ai-insights/domain/prompts';
 import { AI_MODEL_SETUP, type AiModelSetup } from '../src/modules/ai-insights/infrastructure/ai-model';
 import { createFakeLanguageModel, FAKE_HTML } from '../src/modules/ai-insights/infrastructure/fake-language-model';
 import { acceptInvite, bearer, categoryId, createE2eApp, createHousehold, createTx, E2eContext, invite, registerUser, TestUser } from './helpers';
@@ -25,6 +25,9 @@ const QUESTION_LIMIT = 8;
 const SUMMARY_LIMIT = 2;
 const SECRET_B = 'CARLA-PRIVATE-PURCHASE';
 const SECRET_B_GOAL = 'CARLA-SECRET-GOAL';
+/** en-US / es-AR currency formats as the API writes them into the data block (non-breaking space). */
+const ARS = (n: string) => `ARS\u00a0${n}`;
+const PESOS = (n: string) => `$\u00a0${n}`;
 
 describe('AI Insights (e2e)', () => {
   describe('flag off (default env)', () => {
@@ -136,8 +139,9 @@ describe('AI Insights (e2e)', () => {
       const generated = aiMonthlySummaryResponseSchema.parse((await api(ana).post('/ai/monthly-summary', { year: 2026, month: 11 }).expect(200)).body).summary!;
       expect(model.doGenerateCalls.length).toBe(calls + 1);
       expect(generated).toMatchObject({ year: 2026, month: 11, generatedAt: NOW.toISOString() });
-      expect(generated.narrative).toContain('$ 500.000,00');
-      expect(generated.narrative).toContain('$ 182.345,50');
+      // The helper registers users as EN: English copy, en-US figures copied from the data block.
+      expect(generated.narrative).toContain(ARS('500,000.00'));
+      expect(generated.narrative).toContain(ARS('182,345.50'));
       expect(generated.suggestions).toEqual([expect.objectContaining({ kind: 'SPENDING_REDUCTION', title: 'Review Recreation & Entertainment' })]);
       // Partner 2 reads the same cached summary; no provider call.
       const cached = aiMonthlySummaryResponseSchema.parse((await api(bruno).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body).summary;
@@ -149,13 +153,20 @@ describe('AI Insights (e2e)', () => {
     it('the context holds exact figures for the whole household and the month, and no ids or emails', async () => {
       await api(ana).post('/ai/monthly-summary', { year: 2026, month: 11 }).expect(200);
       const prompt = lastPrompt();
-      for (const figure of ['"income":"500000.00"', '"expenses":"182345.50"', '"netCashFlowBuffer":"317654.50"', '"savingsContributions":"50000.00"', '"availableBalance":"267654.50"']) {
-        expect(prompt).toContain(figure.replace(/"/g, '\\"'));
+      // Figures are exact, formatted for the caller's language (EN here, P7).
+      for (const [field, value] of [
+        ['income', ARS('500,000.00')],
+        ['expenses', ARS('182,345.50')],
+        ['netCashFlowBuffer', ARS('317,654.50')],
+        ['savingsContributions', ARS('50,000.00')],
+        ['availableBalance', ARS('267,654.50')],
+      ]) {
+        expect(prompt).toContain(`\\"${field}\\":\\"${value}\\"`);
       }
-      expect(prompt).toContain('\\"utilizationPercent\\":\\"120.00\\"');
+      expect(prompt).toContain('\\"utilizationPercent\\":\\"120.00%\\"');
       expect(prompt).toContain('\\"status\\":\\"EXCEEDED\\"');
       // Equivalent periods vs October (decision #16): Oct 1–29 had 50000.00 of spending.
-      expect(prompt).toContain('\\"previous\\":\\"50000.00\\"');
+      expect(prompt).toContain(`\\"previous\\":\\"${ARS('50,000.00')}\\"`);
       expect(prompt).toContain('Japan trip');
       // Paid by: Ana, Shared (unattributed) — never a user id.
       expect(prompt).toContain('\\"paidBy\\":\\"Shared\\"');
@@ -175,13 +186,13 @@ describe('AI Insights (e2e)', () => {
     it('two-household isolation: neither context ever contains the other household’s data', async () => {
       // A's prompts so far: no B strings.
       const all = JSON.stringify(model.doGenerateCalls.map((c) => c.prompt));
-      for (const secret of [SECRET_B, SECRET_B_GOAL, '777777.77', carla.email, householdB]) expect(all).not.toContain(secret);
+      for (const secret of [SECRET_B, SECRET_B_GOAL, '777777.77', '777,777.77', '777.777,77', carla.email, householdB]) expect(all).not.toContain(secret);
       // B's own question sees only B.
       const res = askQuestionResponseSchema.parse((await ask(carla, 'How much did we spend?').expect(200)).body);
-      expect(res.answer).toContain('$ 777.777,77');
+      expect(res.answer).toContain(ARS('777,777.77'));
       const promptB = lastPrompt();
       expect(promptB).toContain(SECRET_B);
-      for (const secret of ['Japan trip', 'Dinner out', '500000.00', ana.email, householdA]) expect(promptB).not.toContain(secret);
+      for (const secret of ['Japan trip', 'Dinner out', '500000.00', '500,000.00', '500.000,00', ana.email, householdA]) expect(promptB).not.toContain(secret);
       // B has no summary for the month A generated.
       expect((await api(carla).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body).toEqual({ summary: null });
     });
@@ -191,7 +202,7 @@ describe('AI Insights (e2e)', () => {
       const res = askQuestionResponseSchema.parse(
         (await ask(ana, 'How much did we spend?', { history: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello!' }] }).expect(200)).body,
       );
-      expect(res).toEqual({ answer: expect.stringContaining('$ 182.345,50'), refused: false });
+      expect(res).toEqual({ answer: expect.stringContaining(ARS('182,345.50')), refused: false });
       await ask(ana, '').expect(400);
       await ask(ana, 'x'.repeat(501)).expect(400);
       await ask(ana, 'x', { history: Array(7).fill({ role: 'user', content: 'x' }) }).expect(400);
@@ -203,7 +214,7 @@ describe('AI Insights (e2e)', () => {
     it('refusal, invented figures and HTML are 200s (counted); provider errors are 503 (refunded)', async () => {
       const before = (await usage(ana)).questionsUsed;
       expect((await ask(ana, '[[refuse]] something').expect(200)).body).toMatchObject({ refused: true });
-      expect((await ask(ana, '[[invent]] dining').expect(200)).body).toEqual({ answer: UNVERIFIED_ANSWER, refused: true });
+      expect((await ask(ana, '[[invent]] dining').expect(200)).body).toEqual({ answer: UNVERIFIED_ANSWER.EN, refused: true });
       const html = askQuestionResponseSchema.parse((await ask(ana, '[[html]] hi').expect(200)).body);
       expect(html).toMatchObject({ refused: false, answer: expect.stringContaining(FAKE_HTML) });
       const failed = await ask(ana, '[[error]] hi').expect(503);
@@ -250,6 +261,49 @@ describe('AI Insights (e2e)', () => {
       expect((await usage(carla)).questionsUsed).toBe(QUESTION_LIMIT);
       const row = await ctx.prisma.aiUsage.findFirstOrThrow({ where: { householdId: householdB, kind: 'QUESTION' } });
       expect(row.count).toBe(QUESTION_LIMIT);
+    });
+
+    it("P7 (FOR-119, #61): each partner gets the Co-pilot in their own language; summaries cached per locale; one shared cap", async () => {
+      const [dana, eli] = await Promise.all([registerUser(ctx, 'dana', 'Dana', 'ES'), registerUser(ctx, 'eli', 'Eli', 'EN')]);
+      await createHousehold(ctx, dana, 'D');
+      await acceptInvite(ctx, eli, (await invite(ctx, dana, eli.email)).token);
+      // Dana created the household in ES, so the default categories are in Spanish (#59).
+      const [sueldo, super_] = await Promise.all([categoryId(ctx, dana, 'INCOME', 'Sueldo'), categoryId(ctx, dana, 'EXPENSE', 'Supermercado y comida')]);
+      await createTx(ctx, dana, { type: 'INCOME', description: 'Sueldo', amount: '1234567.89', categoryId: sueldo, transactionDate: '2026-11-02' });
+      await createTx(ctx, dana, { type: 'EXPENSE', description: 'Super', amount: '1234.50', categoryId: super_, transactionDate: '2026-11-03' });
+
+      // Spanish summary for Dana: Spanish copy, es-AR figures. Eli sees nothing yet (no cross-language fallback).
+      const es = aiMonthlySummaryResponseSchema.parse((await api(dana).post('/ai/monthly-summary', { year: 2026, month: 11 }).expect(200)).body).summary!;
+      expect(es.narrative).toContain(`ingresos por ${PESOS('1.234.567,89')}`);
+      expect(es.narrative).toContain('Colchón de flujo neto');
+      expect(es.suggestions[0].rationale).toContain('Ustedes deciden.');
+      expect(lastPrompt()).toContain('Reply language: ES');
+      expect((await api(eli).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body).toEqual({ summary: null });
+
+      // English summary for Eli, from the same shared allowance.
+      const en = aiMonthlySummaryResponseSchema.parse((await api(eli).post('/ai/monthly-summary', { year: 2026, month: 11 }).expect(200)).body).summary!;
+      expect(en.narrative).toContain(`income of ${ARS('1,234,567.89')}`);
+      expect(lastPrompt()).toContain('Reply language: EN');
+      expect((await api(dana).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body.summary).toEqual(es);
+      expect((await api(eli).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body.summary).toEqual(en);
+      const householdD = (await ctx.prisma.householdMember.findUniqueOrThrow({ where: { userId: dana.id } })).householdId;
+      const rows = await ctx.prisma.aiMonthlySummary.findMany({ where: { householdId: householdD }, orderBy: { locale: 'asc' } });
+      expect(rows.map((r) => r.locale)).toEqual(['ES', 'EN']);
+      expect((await usage(eli)).summariesUsed).toBe(SUMMARY_LIMIT);
+      await api(dana).post('/ai/monthly-summary', { year: 2026, month: 11 }).expect(429);
+
+      // Questions follow the asker's language, including the API's replacement copy.
+      expect(askQuestionResponseSchema.parse((await ask(dana, '¿Cuánto gastamos?').expect(200)).body).answer).toContain(
+        `sus gastos fueron ${PESOS('1.234,50')}`,
+      );
+      expect((await ask(dana, '[[invent]] salidas').expect(200)).body).toEqual({ answer: UNVERIFIED_ANSWER.ES, refused: true });
+      expect((await ask(eli, '[[refuse]] x').expect(200)).body).toEqual({ answer: REFUSAL_ANSWER.EN, refused: true });
+
+      // Switching language takes effect on the next call; the locale is never a client parameter.
+      await api(eli).put('/auth/me/locale', { locale: 'ES' }).expect(200);
+      expect((await ask(eli, '[[refuse]] x').expect(200)).body).toEqual({ answer: REFUSAL_ANSWER.ES, refused: true });
+      await ask(eli, 'x', { locale: 'EN' }).expect(400);
+      expect((await api(eli).get('/ai/monthly-summary?year=2026&month=11').expect(200)).body.summary).toEqual(es);
     });
 
     it('no AI call changed any financial record (#51 rule 1)', async () => {

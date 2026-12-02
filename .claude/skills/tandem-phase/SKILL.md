@@ -2,10 +2,10 @@
 name: tandem-phase
 description: >-
   Starts a Claude Code agent-team session for one Tandem Expenses Linear
-  milestone (P0–P6). Use when the user runs /tandem-phase with a phase like
+  milestone (P0–P7). Use when the user runs /tandem-phase with a phase like
   P0, P1, or 2, or asks to start a milestone with agent teams.
 disable-model-invocation: true
-argument-hint: P0|P1|P2|P3|P4|P5|P6
+argument-hint: P0|P1|P2|P3|P4|P5|P6|P7
 user-invocable: true
 ---
 
@@ -17,7 +17,7 @@ Run **exactly one** Linear milestone for Tandem Expenses using Claude Code agent
 
 Argument: `$ARGUMENTS` (also available as `$0`).
 
-Normalize to `P0`–`P6`:
+Normalize to `P0`–`P7`:
 
 | Input examples | Milestone |
 |---|---|
@@ -28,8 +28,9 @@ Normalize to `P0`–`P6`:
 | `P4`, `4` | P4 — Notifications & Alerts |
 | `P5`, `5` | P5 — Savings Goals |
 | `P6`, `6` | P6 — AI Insights |
+| `P7`, `7` | P7 — Internationalization (ES/EN) |
 
-If missing or invalid, ask for `P0`–`P6` and stop.
+If missing or invalid, ask for `P0`–`P7` and stop.
 
 ## 2. Project context (always)
 
@@ -106,10 +107,16 @@ Rules:
 - FE: AI Insights + dashboard nudge (suggestions only)
 - Exit: grounded answers; feature flag; cannot mutate financial records
 
+### P7 — Internationalization (ES/EN)
+- PO first: Spanish glossary + register + default category names + AI cache rule
+- BE: `User.locale`, structured alert values, Co-pilot in the user's language, error codes
+- FE: react-i18next, es default, locale formatters, translate all screens, switcher, alerts/errors by code
+- Exit: whole app in ES and EN per person; Spanish by default
+
 ## 5. After finishing
 
 Report:
 1. Issues completed / still open for this milestone
 2. What QA verified
 3. Whether PO acceptance is done
-4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P6)
+4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P7)

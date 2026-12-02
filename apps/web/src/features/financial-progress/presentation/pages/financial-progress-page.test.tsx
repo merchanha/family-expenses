@@ -30,16 +30,16 @@ describe('FinancialProgressPage', () => {
     expect((await screen.findAllByText(/Nov 1–21 vs Oct 1–21/)).length).toBeGreaterThan(0);
 
     const spending = screen.getByRole('region', { name: 'Total spending' });
-    expect(flat(spending)).toContain('$ 5.120,00');
-    expect(flat(spending)).toContain('vs $ 5.530,00 (Oct 1–21)');
+    expect(flat(spending)).toContain('ARS 5,120.00');
+    expect(flat(spending)).toContain('vs ARS 5,530.00 (Oct 1–21)');
     // A spending decrease is good news: down arrow text + positive color.
-    const spendingChange = within(spending).getByText('−7,41 %').parentElement!;
+    const spendingChange = within(spending).getByText('−7.41%').parentElement!;
     expect(spendingChange).toHaveTextContent('Down');
     expect(spendingChange).toHaveClass('text-positive-text');
 
-    expect(within(screen.getByRole('region', { name: 'Household income' })).getByText('+7,39 %').parentElement).toHaveClass('text-positive-text');
-    expect(flat(screen.getByRole('region', { name: 'Net Cash Flow Buffer' }))).toContain('+$ 1.060,00');
-    expect(within(screen.getByRole('region', { name: 'Savings rate' })).getByText('+8,66 pp')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Household income' })).getByText('+7.39%').parentElement).toHaveClass('text-positive-text');
+    expect(flat(screen.getByRole('region', { name: 'Net Cash Flow Buffer' }))).toContain('+ARS 1,060.00');
+    expect(within(screen.getByRole('region', { name: 'Savings rate' })).getByText('+8.66 pp')).toBeInTheDocument();
   });
 
   it('renders null changes as "Not available", never 0% or NaN', async () => {

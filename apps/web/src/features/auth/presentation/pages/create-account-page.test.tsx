@@ -66,6 +66,8 @@ describe('CreateAccountPage', () => {
       name: 'Alex Morgan',
       email: 'alex@example.com',
       password: 'long-enough-pw',
+      // The language chosen on the public pages carries into the account (PO #60).
+      locale: 'EN',
     });
     expect(requestBody(fetchMock, 'POST /api/households')).toEqual({ name: 'Alex & Maya' });
     expect(requestBody(fetchMock, 'POST /api/households/me/invites')).toEqual({ email: 'maya@example.com' });
@@ -137,7 +139,9 @@ describe('CreateAccountPage', () => {
     await fillAccount();
     await userEvent.type(screen.getByLabelText('Shared Space name'), 'Home');
     await userEvent.click(screen.getByRole('button', { name: 'Create Account' }));
-    expect(await screen.findByText('Password is too common')).toBeInTheDocument();
+    // Shown on the field in the viewer's language; the API's English text is never shown (PO #63).
+    expect(await screen.findByText('Choose a different password')).toBeInTheDocument();
+    expect(screen.queryByText('Password is too common')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

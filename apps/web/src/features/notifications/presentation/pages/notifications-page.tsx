@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, SlidersHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { DEFAULT_TIMEZONE, type Notification, type NotificationFilter, type NotificationPreferences } from '@tandem/shared';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState, queryErrorMessage } from '@/components/error-state';
@@ -14,41 +15,22 @@ import { useMarkNotificationRead } from '@/features/notifications/application/us
 import { useNotificationFilter } from '@/features/notifications/application/use-notification-filter';
 import { useNotifications } from '@/features/notifications/application/use-notifications';
 import { useUnreadCount } from '@/features/notifications/application/use-unread-count';
-import { DAY_GROUP_LABEL, groupByDay, notificationLink } from '@/features/notifications/domain/notification-display';
+import { dayGroupLabel, groupByDay, notificationLink } from '@/features/notifications/domain/notification-display';
 import { AlertPreferencesDialog } from '@/features/notifications/presentation/components/alert-preferences-dialog';
 import { NotificationCard } from '@/features/notifications/presentation/components/notification-card';
 import { NotificationFilterChips } from '@/features/notifications/presentation/components/notification-filter-chips';
 
-const EMPTY: Record<NotificationFilter, { title: string; description: string }> = {
-  ALL: {
-    title: 'No notifications yet',
-    description: 'Budget, spending and goal alerts for your Shared Space will show up here.',
-  },
-  UNREAD: { title: "You're all caught up", description: 'There are no unread notifications.' },
-  BUDGET_THRESHOLD: {
-    title: 'No budget alerts',
-    description: 'You get one when a category reaches 80%, 90% or 100% of its monthly budget.',
-  },
-  SPENDING_INCREASE: {
-    title: 'No spending alerts',
-    description: 'You get one when spending is up significantly compared with the same days last month.',
-  },
-  GOAL_MILESTONE: {
-    title: 'No goal milestones',
-    description: 'You get one when a savings goal reaches 25%, 50%, 75% or 100% of its target.',
-  },
-};
-
 /** The preference that hides a filter's alerts, if any (PO #27). */
-const FILTER_PREFERENCE: Partial<Record<NotificationFilter, { key: keyof NotificationPreferences; label: string }>> = {
-  BUDGET_THRESHOLD: { key: 'budgetAlerts', label: 'Budget alerts' },
-  SPENDING_INCREASE: { key: 'spendingIncreaseAlerts', label: 'Spending increase alerts' },
-  GOAL_MILESTONE: { key: 'goalAlerts', label: 'Goal milestone alerts' },
+const FILTER_PREFERENCE: Partial<Record<NotificationFilter, keyof NotificationPreferences>> = {
+  BUDGET_THRESHOLD: 'budgetAlerts',
+  SPENDING_INCREASE: 'spendingIncreaseAlerts',
+  GOAL_MILESTONE: 'goalAlerts',
 };
 
 function ListSkeleton() {
+  const { t } = useTranslation('notifications');
   return (
-    <div className="flex flex-col gap-space-sm" aria-label="Loading notifications">
+    <div className="flex flex-col gap-space-sm" aria-label={t('loading')}>
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-24 w-full" />
       ))}
@@ -61,6 +43,7 @@ export function NotificationsPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useNotificationFilter();
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const { t } = useTranslation(['notifications', 'common']);
   const { data: household } = useCurrentHousehold();
   const timeZone = household?.household.timezone ?? DEFAULT_TIMEZONE;
 
@@ -73,7 +56,7 @@ export function NotificationsPage() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const now = new Date();
   const hiddenBy = FILTER_PREFERENCE[filter];
-  const hiddenByPreference = hiddenBy && preferences && !preferences[hiddenBy.key] ? hiddenBy : null;
+  const hiddenByPreference = hiddenBy && preferences && !preferences[hiddenBy] ? hiddenBy : null;
 
   const open = (n: Notification) => {
     if (!n.isRead) markRead.mutate(n.id);
@@ -92,34 +75,30 @@ export function NotificationsPage() {
             disabled={!unread || markAll.isPending}
           >
             <CheckCheck aria-hidden="true" />
-            Mark all as read
+            {t('markAll')}
           </Button>
           <Button variant="secondary" onClick={() => setPreferencesOpen(true)}>
             <SlidersHorizontal aria-hidden="true" />
-            Alert Preferences
+            {t('preferences.open')}
           </Button>
         </div>
       </div>
 
-      <FormAlert message={markAll.isError ? `Couldn't mark everything as read. ${queryErrorMessage(markAll.error)}` : null} />
+      <FormAlert message={markAll.isError ? t('markAllError', { reason: queryErrorMessage(markAll.error) }) : null} />
 
       {list.isPending && <ListSkeleton />}
       {list.isError && !list.data && (
-        <ErrorState error={list.error} onRetry={() => void list.refetch()} title="Couldn't load notifications" />
+        <ErrorState error={list.error} onRetry={() => void list.refetch()} title={t('loadError')} />
       )}
       {list.data && items.length === 0 && (
         <EmptyState
           icon={Bell}
-          title={hiddenByPreference ? `${hiddenByPreference.label} are turned off` : EMPTY[filter].title}
-          description={
-            hiddenByPreference
-              ? 'Turn them back on in Alert Preferences to see them here, including past alerts.'
-              : EMPTY[filter].description
-          }
+          title={hiddenByPreference ? t('turnedOff', { label: t(`preferences.${hiddenByPreference}`) }) : t(`empty.${filter}.title`)}
+          description={hiddenByPreference ? t('turnedOffHint') : t(`empty.${filter}.description`)}
           action={
             hiddenByPreference && (
               <Button variant="secondary" onClick={() => setPreferencesOpen(true)}>
-                Alert Preferences
+                {t('preferences.open')}
               </Button>
             )
           }
@@ -130,9 +109,9 @@ export function NotificationsPage() {
           {groupByDay(items, timeZone, now).map(({ group, items: groupItems }) => (
             <section key={group} aria-labelledby={`notifications-${group}`} className="flex flex-col gap-space-sm">
               <h2 id={`notifications-${group}`} className="flex items-center gap-space-sm text-label-md font-semibold text-on-surface">
-                {DAY_GROUP_LABEL[group]}
+                {dayGroupLabel(group)}
                 <span className="rounded-full bg-surface-container px-2 py-0.5 text-label-sm font-medium text-on-surface-variant">
-                  {groupItems.length} {groupItems.length === 1 ? 'alert' : 'alerts'}
+                  {t('alerts', { count: groupItems.length })}
                 </span>
               </h2>
               <ul className="flex flex-col gap-space-sm">
@@ -145,12 +124,12 @@ export function NotificationsPage() {
             </section>
           ))}
           {list.isFetchNextPageError && (
-            <FormAlert message={`Couldn't load more notifications. ${queryErrorMessage(list.error)}`} />
+            <FormAlert message={t('loadMoreError', { reason: queryErrorMessage(list.error) })} />
           )}
           {list.hasNextPage && (
             <div className="flex justify-center">
               <Button variant="secondary" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                {list.isFetchingNextPage ? 'Loading…' : 'Load more'}
+                {list.isFetchingNextPage ? t('common:loading') : t('common:loadMore')}
               </Button>
             </div>
           )}

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Machine-readable codes sent in the `error` field of API error bodies, so the web
- * can branch on them (e.g. route to onboarding on HOUSEHOLD_REQUIRED).
+ * Machine-readable codes sent in the `error` field of EVERY API error body, so the web can branch on
+ * them (e.g. route to onboarding on HOUSEHOLD_REQUIRED) and translate them (P7, FOR-120). The English
+ * `message` stays as a fallback. Codes are stable: never rename or reuse one.
  */
 export const ApiErrorCode = {
   VALIDATION_FAILED: 'VALIDATION_FAILED',
@@ -55,12 +56,17 @@ export const ApiErrorCode = {
   AI_NOTHING_TO_SUMMARIZE: 'AI_NOTHING_TO_SUMMARIZE',
   /** The provider declined to summarize this month (502, counted, #46). */
   AI_REFUSED: 'AI_REFUSED',
+  /** Generic fallbacks for errors without a specific code (e.g. malformed JSON, unknown route). */
+  BAD_REQUEST: 'BAD_REQUEST',
+  FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
+export const apiErrorCodeSchema = z.nativeEnum(ApiErrorCode);
+export const isApiErrorCode = (value: unknown): value is ApiErrorCode => apiErrorCodeSchema.safeParse(value).success;
 
 /** Every non-2xx response body: `{ statusCode, message, error?, issues? }`. */
 export const apiErrorSchema = z.object({

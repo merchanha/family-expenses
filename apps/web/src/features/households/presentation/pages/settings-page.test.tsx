@@ -45,7 +45,7 @@ describe('SettingsPage', () => {
     await userEvent.clear(split);
     await userEvent.type(split, '100');
     await userEvent.click(screen.getByRole('button', { name: 'Save Shared Space' }));
-    expect(await screen.findByText(/less than or equal to 99/)).toBeInTheDocument();
+    expect(await screen.findByText('Must be 99 or less.')).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'PATCH')).toBe(false);
   });
 
@@ -157,5 +157,31 @@ describe('SettingsPage', () => {
     const alert = await screen.findByText("Couldn't load your Shared Space.");
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('heading', { name: 'Household members' })).toBeInTheDocument();
+  });
+
+  it('saves the language to the account and switches at once (P7-007)', async () => {
+    const fetchMock = settingsApi(currentHousehold(), {
+      'PUT /api/auth/me/locale': () => jsonResponse(currentUser({ user: { ...currentUser().user, locale: 'ES' } })),
+    });
+    renderRoute('/settings');
+    const group = await screen.findByRole('group', { name: 'Language' });
+    await userEvent.click(within(group).getByRole('button', { name: 'Español' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Configuración y hogar' })).toBeInTheDocument();
+    expect(requestBody(fetchMock, 'PUT /api/auth/me/locale')).toEqual({ locale: 'ES' });
+    expect(within(screen.getByRole('group', { name: 'Idioma' })).getByRole('button', { name: 'Español' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('keeps the previous language when saving it fails', async () => {
+    settingsApi(currentHousehold(), {
+      'PUT /api/auth/me/locale': () => jsonResponse({ statusCode: 500, message: 'boom', error: 'INTERNAL_ERROR' }, 500),
+    });
+    renderRoute('/settings');
+    const group = await screen.findByRole('group', { name: 'Language' });
+    await userEvent.click(within(group).getByRole('button', { name: 'Español' }));
+    expect(await screen.findByText("Couldn't save your language. Please try again.")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings & Household' })).toBeInTheDocument();
   });
 });

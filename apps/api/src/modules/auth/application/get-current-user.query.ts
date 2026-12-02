@@ -15,6 +15,7 @@ export class GetCurrentUserQuery {
         id: true,
         name: true,
         email: true,
+        locale: true,
         createdAt: true,
         memberships: {
           select: { partnerSlot: true, role: true, household: { select: { id: true, name: true } } },
@@ -25,7 +26,7 @@ export class GetCurrentUserQuery {
     if (!user) throw new UserNotFoundError();
     const m = user.memberships[0];
     return {
-      user: { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt.toISOString() },
+      user: { id: user.id, name: user.name, email: user.email, locale: user.locale, createdAt: user.createdAt.toISOString() },
       household: m ? { id: m.household.id, name: m.household.name, partnerSlot: m.partnerSlot, role: m.role } : null,
     };
   }

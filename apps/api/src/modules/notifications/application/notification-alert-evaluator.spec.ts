@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { notificationSchema } from '@tandem/shared';
 import { FixedClock } from '../../../common/testing/fakes';
 import { FakeAlertFacts, InMemoryNotificationRepository } from '../__tests__/fakes';
 import { NotificationAlertEvaluator } from './notification-alert-evaluator';
@@ -40,6 +41,8 @@ describe('NotificationAlertEvaluator — budget thresholds (#24)', () => {
       userId: null,
       title: 'Groceries & Food is at 80% of its budget',
       metadata: {
+        version: 1,
+        currency: 'ARS',
         categoryId: 'groceries',
         categoryName: 'Groceries & Food',
         year: 2026,
@@ -132,6 +135,8 @@ describe('NotificationAlertEvaluator — spending increase (#25)', () => {
       type: 'SPENDING_INCREASE',
       title: 'Dining Out spending is up 30,00% vs last month',
       metadata: {
+        version: 1,
+        currency: 'ARS',
         scope: 'CATEGORY',
         categoryId: 'dining',
         categoryName: 'Dining Out',
@@ -148,7 +153,7 @@ describe('NotificationAlertEvaluator — spending increase (#25)', () => {
     });
     expect(t.repo.rows[1]).toMatchObject({
       title: 'Household spending is up 15,00% vs last month',
-      metadata: { scope: 'TOTAL', categoryId: null, categoryName: null, current: '460000.00', previous: '400000.00' },
+      metadata: { version: 1, currency: 'ARS', scope: 'TOTAL', categoryId: null, categoryName: null, current: '460000.00', previous: '400000.00' },
     });
     expect(t.repo.rows[0].description.replace(/ /g, ' ')).toBe('$ 130.000,00 on Nov 1–21 vs $ 100.000,00 on Oct 1–21.');
 
@@ -245,7 +250,7 @@ describe('NotificationAlertEvaluator — goal milestones (#40)', () => {
       type: 'GOAL_MILESTONE',
       userId: null,
       title: 'Vacation is 75% funded',
-      metadata: { goalId: 'g1', goalName: 'Vacation', milestone: 75, progressPercent: '80.00', currentAmount: '800.00', targetAmount: '1000.00' },
+      metadata: { version: 1, currency: 'ARS', goalId: 'g1', goalName: 'Vacation', milestone: 75, progressPercent: '80.00', currentAmount: '800.00', targetAmount: '1000.00' },
     });
     await t.evaluator.afterGoalProgress(HH, goal('80.00', { currentAmount: '800.00' }));
     expect(t.repo.rows).toHaveLength(1);
@@ -280,5 +285,42 @@ describe('NotificationAlertEvaluator — goal milestones (#40)', () => {
     expect(spy.mock.calls[0][0]).toMatch(/step=goal householdId=hh_a error=Error/);
     expect(spy.mock.calls[0][0]).not.toMatch(/Vacation|1000/);
     spy.mockRestore();
+  });
+});
+
+describe('NotificationAlertEvaluator — structured values (P7, FOR-118)', () => {
+  const RAW_DECIMAL = /^\d+\.\d{2}$/;
+  const RAW_FIELDS: Record<string, readonly string[]> = {
+    BUDGET_THRESHOLD: ['utilization', 'spent', 'budget'],
+    SPENDING_INCREASE: ['current', 'previous', 'variancePercent'],
+    GOAL_MILESTONE: ['progressPercent', 'currentAmount', 'targetAmount'],
+  };
+
+  it('every alert type stores versioned values that parse with the shared schema, with raw decimal strings', async () => {
+    const t = setup();
+    t.facts.budgets.push({ householdId: HH, categoryId: 'groceries', year: 2026, month: 11, amount: '100000.00' });
+    t.spend('groceries', '2026-10-05', '300000.00');
+    t.spend('groceries', '2026-11-05', '395000.50');
+    await t.touch('groceries', '2026-11-05');
+    await t.evaluator.afterGoalProgress(HH, {
+      goalId: 'g1',
+      goalName: 'Vacation',
+      progressPercent: '50.00',
+      currentAmount: '1234567.89',
+      targetAmount: '2469135.78',
+      archived: false,
+    });
+    expect(new Set(t.repo.rows.map((r) => r.type))).toEqual(new Set(['BUDGET_THRESHOLD', 'SPENDING_INCREASE', 'GOAL_MILESTONE']));
+    for (const row of t.repo.rows) {
+      const parsed = notificationSchema.parse({ ...row, id: 'n', isRead: false, createdAt: new Date().toISOString() });
+      const metadata = parsed.metadata as Record<string, unknown>;
+      expect(metadata).toMatchObject({ version: 1, currency: 'ARS' });
+      for (const field of RAW_FIELDS[row.type]) expect(metadata[field]).toMatch(RAW_DECIMAL);
+      // Nothing formatted on the server: no currency sign, thousands separators or "%".
+      expect(JSON.stringify(metadata)).not.toMatch(/\$|%|\d\.\d{3}[.,]/);
+      // The English snapshot is still written as the fallback.
+      expect(row.title.length).toBeGreaterThan(0);
+      expect(row.description.length).toBeGreaterThan(0);
+    }
   });
 });

@@ -1,11 +1,15 @@
+import { i18n } from '@/lib/i18n';
+
 /**
  * Envelope display rules (PO decisions #18/#19). Labels and date math only — every money and
  * percentage figure comes from the API.
  */
 
-/** "60/40" for an envelope's own split, "Default (50/50)" when it follows the household default. */
+/** "60/40" for an envelope's own split, "Predeterminado (50/50)" when it follows the household default. */
 export function envelopeSplitLabel(splitPartner1Percent: number | null, defaultPartner1Percent: number): string {
-  if (splitPartner1Percent === null) return `Default (${defaultPartner1Percent}/${100 - defaultPartner1Percent})`;
+  if (splitPartner1Percent === null) {
+    return i18n.t('budgets:splitDefault', { split: `${defaultPartner1Percent}/${100 - defaultPartner1Percent}` });
+  }
   return `${splitPartner1Percent}/${100 - splitPartner1Percent}`;
 }
 

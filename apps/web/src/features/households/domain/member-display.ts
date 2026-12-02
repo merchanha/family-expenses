@@ -1,9 +1,10 @@
 import type { CurrentHouseholdResponse, HouseholdMember, PartnerSlot, SessionHousehold } from '@tandem/shared';
+import { i18n } from '@/lib/i18n';
 
-export const PARTNER_SLOT_LABEL: Record<PartnerSlot, string> = {
-  PARTNER_1: 'Partner 1',
-  PARTNER_2: 'Partner 2',
-};
+/** "Integrante 1" / "Partner 1" in the active language. */
+export function partnerSlotLabel(slot: PartnerSlot): string {
+  return i18n.t(`households:partnerSlot.${slot}`);
+}
 
 /** Name shown on chips and filters: the member's display name, else their account name. */
 export function memberLabel(member: Pick<HouseholdMember, 'displayName' | 'name'>): string {

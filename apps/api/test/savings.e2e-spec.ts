@@ -257,7 +257,7 @@ describe('Savings goals (e2e)', () => {
       const n = await ctx.prisma.notification.findFirstOrThrow({ where: { dedupeKey: `goal:${g.id}:75` } });
       expect(n).toMatchObject({ householdId: householdA, userId: null, title: 'House is 75% funded' });
       expect(n.description.replace(/ /g, ' ')).toBe('$ 800,00 of $ 1.000,00 saved (80,00%).');
-      expect(n.metadata).toEqual({ goalId: g.id, goalName: 'House', milestone: 75, progressPercent: '80.00', currentAmount: '800.00', targetAmount: '1000.00' });
+      expect(n.metadata).toEqual({ version: 1, currency: 'ARS', goalId: g.id, goalName: 'House', milestone: 75, progressPercent: '80.00', currentAmount: '800.00', targetAmount: '1000.00' });
 
       // Drop below 75 by deleting, climb back: no re-fire; delete never fires.
       const [latest] = await contributions(ana, g.id);

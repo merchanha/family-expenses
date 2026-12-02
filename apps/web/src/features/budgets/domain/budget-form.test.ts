@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import { budgetFormDefaults, budgetFormSchema } from '@/features/budgets/domain/budget-form';
+
+// These cases type amounts the Spanish way (es-AR, the default language).
+beforeEach(() => setTestLanguage('es'));
 
 describe('budgetFormSchema', () => {
   it('normalises es-AR amounts and keeps them as strings', () => {

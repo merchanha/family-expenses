@@ -44,11 +44,19 @@ enum NotificationType {
   SYSTEM
 }
 
+/// User language (P7, FOR-117). Mirrors Locale in @tandem/shared.
+enum Locale {
+  ES
+  EN
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
   passwordHash String
+  /// UI / content language (P7). Existing users read as ES.
+  locale       Locale   @default(ES)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -331,11 +339,13 @@ model AiMonthlySummary {
   householdId String
   year        Int
   month       Int
+  /// Language the summary is written in (P7 #61): one cached summary per household + month + locale.
+  locale      Locale
   /// { narrative, highlights, suggestions } as parsed by aiSummaryContentSchema
   content     Json
   generatedAt DateTime
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 
-  @@unique([householdId, year, month])
+  @@unique([householdId, year, month, locale])
 }

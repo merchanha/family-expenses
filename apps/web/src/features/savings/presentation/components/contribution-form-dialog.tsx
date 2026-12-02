@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Trans, useTranslation } from 'react-i18next';
 import { Check, PlusCircle } from 'lucide-react';
 import { ApiErrorCode, GOAL_TEXT_MAX, type HouseholdMember, type SavingsContribution, type SavingsGoal } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
-import { MoneyAmount } from '@/components/money-amount';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form-errors';
+import { localizedZodResolver } from '@/lib/form-resolver';
+import { i18n } from '@/lib/i18n';
+import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { memberLabel } from '@/features/households';
 import { useCreateContribution, useUpdateContribution } from '@/features/savings/application/use-contribution-mutations';
@@ -29,7 +31,10 @@ const SLOT_SELECTED = {
 } as const;
 const SLOT_DOT = { PARTNER_1: 'bg-partner-1', PARTNER_2: 'bg-partner-2' } as const;
 
-export const ARCHIVED_GOAL_MESSAGE = 'This goal is archived, so its contributions are read-only. Unarchive it first.';
+/** "This goal is archived…" in the active language. */
+export function archivedGoalMessage(): string {
+  return i18n.t('savings:contribution.archived');
+}
 
 interface ContributionFormDialogProps {
   /** The goal receiving the contribution; null closes the dialog. */
@@ -51,10 +56,11 @@ interface ContributionFormDialogProps {
 export function ContributionFormDialog({ goal, contribution, members, myUserId, today, onOpenChange }: ContributionFormDialogProps) {
   const create = useCreateContribution();
   const update = useUpdateContribution();
+  const { t } = useTranslation(['savings', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => contributionFormSchema(today), [today]);
   const form = useForm<ContributionFormValues, unknown, ContributionFormOutput>({
-    resolver: zodResolver(schema),
+    resolver: localizedZodResolver(schema),
     defaultValues: contributionFormDefaults(contribution, today, myUserId),
   });
   const { errors } = form.formState;
@@ -79,15 +85,15 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === ApiErrorCode.CONTRIBUTION_DATE_IN_FUTURE) {
-          form.setError('contributionDate', { type: 'server', message: "The date can't be in the future" });
+          form.setError('contributionDate', { type: 'server', message: t('contribution.futureDate') });
           return;
         }
         if (err.code === ApiErrorCode.CONTRIBUTOR_NOT_MEMBER) {
-          form.setError('contributorId', { type: 'server', message: 'Choose a member of your household' });
+          form.setError('contributorId', { type: 'server', message: t('contribution.notMember') });
           return;
         }
         if (err.code === ApiErrorCode.SAVINGS_GOAL_ARCHIVED) {
-          setFormError(ARCHIVED_GOAL_MESSAGE);
+          setFormError(archivedGoalMessage());
           return;
         }
       }
@@ -99,13 +105,15 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
     <Dialog open={!!goal} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg gap-space-lg overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>{editing ? 'Edit contribution' : 'Add contribution'}</DialogTitle>
+          <DialogTitle>{editing ? t('contribution.editTitle') : t('contribution.addTitle')}</DialogTitle>
           <DialogDescription>
             {goal && (
-              <>
-                {goal.name}: <MoneyAmount amount={goal.currentAmount} currency={goal.currency} /> of{' '}
-                <MoneyAmount amount={goal.targetAmount} currency={goal.currency} /> saved. Contributions are not expenses.
-              </>
+              <Trans
+                t={t}
+                i18nKey="contribution.summary"
+                values={{ name: goal.name, current: formatMoney(goal.currentAmount, { currency: goal.currency }), target: formatMoney(goal.targetAmount, { currency: goal.currency }) }}
+                components={{ amount: <span className="tabular whitespace-nowrap" /> }}
+              />
             )}
           </DialogDescription>
         </DialogHeader>
@@ -114,16 +122,16 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
           <FormAlert message={formError} />
 
           <div className="grid gap-space-md sm:grid-cols-2">
-            <FormField label="Amount (ARS)" error={errors.amount?.message} hint="e.g. 50.000 or 1.234,50">
-              <Input inputMode="decimal" autoComplete="off" placeholder="0,00" className="tabular" {...form.register('amount')} />
+            <FormField label={t('contribution.amount')} error={errors.amount?.message} hint={t('contribution.amountHint')}>
+              <Input inputMode="decimal" autoComplete="off" placeholder={t('contribution.amountPlaceholder')} className="tabular" {...form.register('amount')} />
             </FormField>
-            <FormField label="Date" error={errors.contributionDate?.message}>
+            <FormField label={t('contribution.date')} error={errors.contributionDate?.message}>
               <Input type="date" max={today} className="tabular" {...form.register('contributionDate')} />
             </FormField>
           </div>
 
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-label-md text-on-surface">Contributed by</legend>
+            <legend className="mb-1.5 text-label-md text-on-surface">{t('contribution.contributedBy')}</legend>
             <div className="grid grid-cols-2 gap-space-sm">
               {members.map((m) => {
                 const selected = contributorId === m.userId;
@@ -139,7 +147,7 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
                     <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', SLOT_DOT[m.partnerSlot])} />
                     <span className="min-w-0 break-words">
                       {memberLabel(m)}
-                      {m.userId === myUserId ? ' (you)' : ''}
+                      {m.userId === myUserId ? t('contribution.you') : ''}
                     </span>
                   </label>
                 );
@@ -148,7 +156,7 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
             {errors.contributorId && <p className="text-body-sm text-danger-text">{errors.contributorId.message}</p>}
           </fieldset>
 
-          <FormField label="Notes (optional)" error={errors.notes?.message}>
+          <FormField label={t('contribution.notes')} error={errors.notes?.message}>
             <textarea
               rows={2}
               maxLength={GOAL_TEXT_MAX}
@@ -159,11 +167,11 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
 
           <div className="-mx-space-lg -mb-space-lg flex flex-col-reverse gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" disabled={pending}>
               {editing ? <Check aria-hidden="true" /> : <PlusCircle aria-hidden="true" />}
-              {pending ? 'Saving…' : editing ? 'Save changes' : 'Add contribution'}
+              {pending ? t('common:actions.saving') : editing ? t('contribution.saveChanges') : t('contribution.add')}
             </Button>
           </div>
         </form>

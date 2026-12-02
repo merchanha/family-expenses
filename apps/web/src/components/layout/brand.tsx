@@ -18,6 +18,7 @@ export function Brand({ subtitle }: BrandProps) {
     <div className="flex min-w-0 items-center gap-space-sm">
       <BrandMark className="size-8 shrink-0" />
       <div className="flex min-w-0 flex-col">
+        {/* Brand name: never translated (PO #57). */}
         <span className="font-headline text-headline-sm text-on-surface">Tandem Finance</span>
         {subtitle && <span className="truncate text-label-sm text-on-surface-variant">{subtitle}</span>}
       </div>

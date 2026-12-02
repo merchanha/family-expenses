@@ -26,6 +26,12 @@ export const SavingsGoalStatus = { ACTIVE: 'ACTIVE', COMPLETED: 'COMPLETED', ARC
 export type SavingsGoalStatus = (typeof SavingsGoalStatus)[keyof typeof SavingsGoalStatus];
 export const savingsGoalStatusSchema = z.enum(['ACTIVE', 'COMPLETED', 'ARCHIVED']);
 
+/** UI / content language, saved per user (P7, User.locale). Spanish is the default. */
+export const Locale = { ES: 'ES', EN: 'EN' } as const;
+export type Locale = (typeof Locale)[keyof typeof Locale];
+export const localeSchema = z.enum(['ES', 'EN']);
+export const DEFAULT_LOCALE: Locale = Locale.ES;
+
 export const NotificationType = {
   BUDGET_THRESHOLD: 'BUDGET_THRESHOLD',
   SPENDING_INCREASE: 'SPENDING_INCREASE',

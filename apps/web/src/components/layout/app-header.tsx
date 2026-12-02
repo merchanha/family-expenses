@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Menu } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { MonthPicker } from '@/components/layout/month-picker';
 import { SidebarBrand, SidebarContent } from '@/components/layout/sidebar';
 import { PartnerFilter, SplitIndicator, useCurrentHousehold } from '@/features/households';
@@ -15,6 +16,7 @@ function HeaderSplitIndicator() {
 
 export function AppHeader({ title, monthScoped = false }: { title: string; monthScoped?: boolean }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-x-space-md gap-y-1 py-space-sm bg-surface/80 px-margin shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl md:px-margin-md">
       <div className="flex min-w-0 items-center gap-space-sm">
@@ -23,15 +25,15 @@ export function AppHeader({ title, monthScoped = false }: { title: string; month
             variant="ghost"
             size="icon"
             className="lg:hidden"
-            aria-label="Open navigation"
+            aria-label={t('nav.open')}
             onClick={() => setOpen(true)}
           >
             <Menu className="size-5" />
           </Button>
           <SheetContent side="left" className="flex w-72 flex-col gap-0 bg-sidebar p-0">
             <SheetHeader className="px-space-lg pt-space-lg pb-space-md">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <SheetDescription className="sr-only">Tandem Finance main navigation</SheetDescription>
+              <SheetTitle className="sr-only">{t('nav.navigation')}</SheetTitle>
+              <SheetDescription className="sr-only">{t('nav.navigationDescription')}</SheetDescription>
               <SidebarBrand />
             </SheetHeader>
             <SidebarContent onNavigate={() => setOpen(false)} />

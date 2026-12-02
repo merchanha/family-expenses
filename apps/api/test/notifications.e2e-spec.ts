@@ -308,6 +308,39 @@ describe('Notifications (e2e)', () => {
       await request(ctx.http).get('/api/notifications/preferences').expect(401);
     });
   });
+
+  describe('structured alert values (P7, FOR-118)', () => {
+    it('new rows store versioned raw values; the English title/description are still written', async () => {
+      const m = await ctx.prisma.householdMember.findUniqueOrThrow({ where: { userId: ana.id } });
+      const rows = await ctx.prisma.notification.findMany({ where: { householdId: m.householdId } });
+      expect(new Set(rows.map((r) => r.type))).toEqual(new Set(['BUDGET_THRESHOLD', 'SPENDING_INCREASE']));
+      for (const r of rows) {
+        expect(r.metadata).toMatchObject({ version: 1, currency: 'ARS' });
+        expect(JSON.stringify(r.metadata)).not.toMatch(/\$|%/);
+        expect(r.title).not.toBe('');
+        expect(r.description).not.toBe('');
+      }
+      for (const n of await list(ana)) expect(n.metadata).toMatchObject({ version: 1, currency: 'ARS' });
+    });
+
+    it('a pre-P7 row without values still lists unchanged, keeping its English text (#62)', async () => {
+      const m = await ctx.prisma.householdMember.findUniqueOrThrow({ where: { userId: carla.id } });
+      const legacy = await ctx.prisma.notification.create({
+        data: {
+          householdId: m.householdId,
+          type: 'BUDGET_THRESHOLD',
+          title: 'Legacy is at 90% of its budget',
+          description: 'legacy',
+          dedupeKey: `legacy:${m.householdId}`,
+          metadata: { categoryId: cat.carlaGroceries, categoryName: 'Legacy', year: 2027, month: 3, threshold: 90, utilization: '90.00', spent: '9.00', budget: '10.00' },
+        },
+      });
+      const n = (await list(carla)).find((x) => x.id === legacy.id);
+      expect(n).toMatchObject({ title: 'Legacy is at 90% of its budget', description: 'legacy', metadata: { threshold: 90, spent: '9.00' } });
+      expect(n?.metadata).not.toHaveProperty('version');
+      expect((await list(ana)).some((x) => x.id === legacy.id)).toBe(false);
+    });
+  });
 });
 
 describe('Notifications (e2e) — a failing evaluation never fails the write (#26)', () => {

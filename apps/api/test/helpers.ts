@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
-import { authSessionResponseSchema, CSRF_HEADER_NAME, CSRF_HEADER_VALUE, REFRESH_COOKIE_NAME } from '@tandem/shared';
+import { authSessionResponseSchema, CSRF_HEADER_NAME, CSRF_HEADER_VALUE, REFRESH_COOKIE_NAME, type Locale } from '@tandem/shared';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { MailService } from '../src/common/mail/mail.service';
@@ -76,9 +76,13 @@ export interface TestUser {
   refreshToken: string;
 }
 
-export async function registerUser(ctx: E2eContext, label: string, name = label): Promise<TestUser> {
+/**
+ * Registers with locale EN by default so suites can look up the English default category names
+ * (decision #59 seeds them in the creator's language). Pass 'ES' to exercise the Spanish defaults.
+ */
+export async function registerUser(ctx: E2eContext, label: string, name = label, locale: Locale = 'EN'): Promise<TestUser> {
   const email = ctx.email(label);
-  const res = await request(ctx.http).post('/api/auth/register').send({ name, email, password: PASSWORD }).expect(201);
+  const res = await request(ctx.http).post('/api/auth/register').send({ name, email, password: PASSWORD, locale }).expect(201);
   const body = authSessionResponseSchema.parse(res.body);
   return { id: body.user.id, email, accessToken: body.accessToken, refreshToken: refreshCookieOf(res)! };
 }

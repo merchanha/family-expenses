@@ -1,4 +1,5 @@
 import type { PartnerSlot } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 const SLOT_CLASSES: Record<PartnerSlot, { chip: string; dot: string }> = {
@@ -22,7 +23,8 @@ interface PartnerChipProps {
 export function PartnerChip({ person, role, className }: PartnerChipProps) {
   const slot = person?.partnerSlot ?? null;
   const styles = slot ? SLOT_CLASSES[slot] : null;
-  const label = person?.name ?? 'Shared';
+  const { t } = useTranslation();
+  const label = person?.name ?? t('shared');
   return (
     <span
       className={cn(

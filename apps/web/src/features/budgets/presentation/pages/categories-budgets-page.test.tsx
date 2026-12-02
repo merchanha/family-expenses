@@ -137,14 +137,14 @@ describe('Categories & Budgets page: envelopes', () => {
 
     const groceriesCard = await screen.findByRole('article', { name: 'Groceries & Food' });
     expect(within(groceriesCard).getByText('Within budget')).toHaveClass('text-positive-text');
-    expect(within(groceriesCard).getByText('77,50 % utilized')).toBeInTheDocument();
+    expect(within(groceriesCard).getByText('77.50% utilized')).toBeInTheDocument();
     expect(within(groceriesCard).getByText('Default (50/50)')).toBeInTheDocument();
     expect(within(groceriesCard).getByText('Alex Morgan:')).toBeInTheDocument();
     expect(within(groceriesCard).getByText('Maya Lopez:')).toBeInTheDocument();
 
     const rentCard = screen.getByRole('article', { name: 'Rent & Housing' });
     expect(within(rentCard).getByText('Exceeded')).toHaveClass('text-danger-text');
-    expect(within(rentCard).getByText(/over$/)).toHaveTextContent('50,00');
+    expect(within(rentCard).getByText(/over$/)).toHaveTextContent('50.00');
     expect(within(rentCard).getByText('60/40')).toBeInTheDocument();
 
     expect(within(screen.getByRole('article', { name: 'Utilities' })).getByText('Approaching (80%+)')).toHaveClass('text-warning-text');
@@ -168,7 +168,7 @@ describe('Categories & Budgets page: envelopes', () => {
     renderRoute('/categories?month=2026-11');
     const consumed = await screen.findByRole('region', { name: 'Consumed to date' });
     expect(within(consumed).getByText('No budgets set this month')).toBeInTheDocument();
-    expect(within(consumed).queryByText(/0,00 %/)).not.toBeInTheDocument();
+    expect(within(consumed).queryByText(/0.00%/)).not.toBeInTheDocument();
   });
 
   it('sets a budget from the drawer (es-AR amount, household default split)', async () => {
@@ -183,7 +183,7 @@ describe('Categories & Budgets page: envelopes', () => {
     renderRoute('/categories?month=2026-11');
     await userEvent.click(await screen.findByRole('button', { name: 'Set budget for Pets' }));
     const drawer = await screen.findByRole('dialog', { name: 'Set budget: Pets' });
-    await userEvent.type(within(drawer).getByLabelText('Monthly budget (ARS)'), '1.234,50');
+    await userEvent.type(within(drawer).getByLabelText('Monthly budget (ARS)'), '1,234.50');
     await userEvent.click(within(drawer).getByRole('button', { name: 'Set budget' }));
     await waitFor(() => expect(drawer).not.toBeInTheDocument());
     expect(requestBody(fetchMock, 'PUT /api/budgets')).toEqual({

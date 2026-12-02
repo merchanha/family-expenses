@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+import { resetTestLanguage } from '@/test/i18n';
 
+// Fixed language for every test (see test/i18n.ts).
+beforeEach(() => resetTestLanguage());
 afterEach(() => cleanup());
 
 // Route pages are React.lazy chunks (FOR-106). Under CPU load (e.g. `pnpm -r test` running the API

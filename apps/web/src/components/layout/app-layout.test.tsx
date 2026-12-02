@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NAV_ITEMS } from '@/app/nav';
+import { i18n } from '@/lib/i18n';
 import { tokenStorage } from '@/lib/auth/token-storage';
 import { aiStatus, currentHousehold, member, sessionResponse } from '@/test/fixtures';
 import { jsonResponse, mockApi, renderRoute } from '@/test/render';
@@ -29,7 +30,7 @@ describe('App shell', () => {
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     await within(nav).findByRole('link', { name: /AI Insights/ });
     for (const item of NAV_ITEMS) {
-      expect(within(nav).getByRole('link', { name: new RegExp(item.label) })).toHaveAttribute('href', item.to);
+      expect(within(nav).getByRole('link', { name: new RegExp(i18n.t(`nav.${item.label}`)) })).toHaveAttribute('href', item.to);
     }
   });
 

@@ -2,12 +2,17 @@ import { budgetSplitPercentSchema, positiveMoneyStringSchema, z } from '@tandem/
 import { normalizeMoneyInput } from '@/lib/money';
 
 /**
- * Envelope edit form (decision #19): monthly amount (> 0, es-AR input normalised, kept a string)
+ * Envelope edit form (decision #19): monthly amount (> 0, typed input normalised for the active language, kept a string)
  * and the optional Partner 1 split (0–100) or the household default.
  */
 export const budgetFormSchema = z
   .object({
-    amount: z.string().trim().min(1, 'Amount is required').transform(normalizeMoneyInput).pipe(positiveMoneyStringSchema),
+    amount: z
+      .string()
+      .trim()
+      .min(1)
+      .transform((v) => normalizeMoneyInput(v))
+      .pipe(positiveMoneyStringSchema),
     splitMode: z.enum(['DEFAULT', 'CUSTOM']),
     splitPartner1Percent: z.string().trim(),
   })
@@ -15,7 +20,7 @@ export const budgetFormSchema = z
     if (v.splitMode !== 'CUSTOM') return;
     const valid = /^\d{1,3}$/.test(v.splitPartner1Percent) && budgetSplitPercentSchema.safeParse(Number(v.splitPartner1Percent)).success;
     if (!valid) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['splitPartner1Percent'], message: 'Use a whole number from 0 to 100' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['splitPartner1Percent'], message: 'validation:custom.splitPercent' });
     }
   })
   .transform((v) => ({

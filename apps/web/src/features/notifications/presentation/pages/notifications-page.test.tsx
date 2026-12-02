@@ -54,8 +54,8 @@ describe('Notifications page', () => {
     expect(todayCard).toHaveTextContent('Unread:');
     expect(todayCard).toHaveTextContent('Budget 90%');
     expect(todayCard).toHaveTextContent('Just now');
-    // The server's text is shown as-is (PO #29).
-    expect(todayCard).toHaveTextContent('$ 90.000,00 of $ 100.000,00 spent in November 2026 (90,00%).');
+    // Rendered in the viewer's language from the stored values (P7-008).
+    expect(todayCard).toHaveTextContent('ARS 90,000.00 of ARS 100,000.00 spent in November 2026 (90.00%).');
 
     expect(today).toHaveTextContent('1 alert');
 
@@ -152,7 +152,7 @@ describe('Notifications page', () => {
   });
 
   it('loads the next page with the cursor', async () => {
-    const older = budgetAlert({ id: 'n9', title: 'Pets is at 80% of its budget', createdAt: '2026-11-01T12:00:00.000Z' }, { threshold: 80 });
+    const older = budgetAlert({ id: 'n9', title: 'Pets is at 80% of its budget', createdAt: '2026-11-01T12:00:00.000Z' }, { threshold: 80, categoryName: 'Pets' });
     const fetchMock = api({
       [LIST]: () => {
         const cursor = requestUrls(fetchMock, LIST).at(-1)!.searchParams.get('cursor');

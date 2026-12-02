@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import { budgetAlert, goalAlert, spendingAlert } from '@/test/fixtures';
 import {
   dayGroup,
@@ -98,6 +99,14 @@ describe('relativeTime', () => {
   });
 
   it('falls back to a short date after a week', () => {
-    expect(relativeTime('2026-11-01T15:00:00.000Z', TZ, NOW)).toBe('1 Nov');
+    expect(relativeTime('2026-11-01T15:00:00.000Z', TZ, NOW)).toBe('Nov 1');
+  });
+
+  it('reads in Spanish', async () => {
+    await setTestLanguage('es');
+    expect(relativeTime('2026-11-14T14:59:30.000Z', TZ, NOW)).toBe('Recién');
+    expect(relativeTime('2026-11-14T13:00:00.000Z', TZ, NOW)).toBe('hace 2 h');
+    expect(relativeTime('2026-11-01T15:00:00.000Z', TZ, NOW)).toBe('1 nov');
+    expect(notificationTone(budgetAlert({}, { threshold: 80 }))).toMatchObject({ label: 'Presupuesto 80 %' });
   });
 });

@@ -1,9 +1,10 @@
 import type { Notification } from '@tandem/shared';
+import { currentLocaleTag, i18n } from '@/lib/i18n';
 import { toMonthParam } from '@/lib/month';
 
 /**
- * Pure display rules for notifications (PO decisions #29/#30). Titles and descriptions arrive
- * formatted from the server and are shown as-is; nothing here touches money.
+ * Pure display rules for notifications (PO decisions #29/#30). Titles and descriptions are built in
+ * the viewer's language from the stored values (alert-copy.ts); nothing here touches money.
  */
 
 export type NotificationTone = 'warning' | 'negative' | 'spending' | 'positive' | 'neutral';
@@ -39,17 +40,20 @@ export function notificationTone(n: Notification): NotificationToneDisplay {
     case 'BUDGET_THRESHOLD': {
       const { threshold } = n.metadata;
       return threshold === 100
-        ? { ...TONES.negative, label: 'Budget reached' }
-        : { ...TONES.warning, label: `Budget ${threshold}%` };
+        ? { ...TONES.negative, label: i18n.t('notifications:tone.budgetReached') }
+        : { ...TONES.warning, label: i18n.t('notifications:tone.budgetPercent', { threshold }) };
     }
     case 'SPENDING_INCREASE':
-      return { ...TONES.spending, label: 'Spending up' };
+      return { ...TONES.spending, label: i18n.t('notifications:tone.spendingUp') };
     case 'GOAL_MILESTONE': {
       const { milestone } = n.metadata;
-      return { ...TONES.positive, label: milestone === 100 ? 'Goal reached' : `Goal ${milestone}%` };
+      return {
+        ...TONES.positive,
+        label: milestone === 100 ? i18n.t('notifications:tone.goalReached') : i18n.t('notifications:tone.goalPercent', { milestone }),
+      };
     }
     default:
-      return { ...TONES.neutral, label: 'Update' };
+      return { ...TONES.neutral, label: i18n.t('notifications:tone.update') };
   }
 }
 
@@ -78,7 +82,10 @@ export function unreadBadgeLabel(count: number | undefined): string | null {
 
 export type DayGroup = 'TODAY' | 'YESTERDAY' | 'EARLIER';
 
-export const DAY_GROUP_LABEL: Record<DayGroup, string> = { TODAY: 'Today', YESTERDAY: 'Yesterday', EARLIER: 'Earlier' };
+/** "Hoy" / "Today", … in the active language. */
+export function dayGroupLabel(group: DayGroup): string {
+  return i18n.t(`notifications:days.${group}`);
+}
 
 /** `YYYY-MM-DD` of an instant in the household timezone. */
 function calendarDate(instant: Date, timeZone: string): string {
@@ -119,13 +126,13 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** "Just now", "5m ago", "2h ago", "3d ago", then a short date ("14 Nov") in the household timezone. */
+/** "Recién" / "Just now", "5m ago", "2h ago", "3d ago", then a short date ("14 nov" / "Nov 14") in the household timezone. */
 export function relativeTime(createdAt: string, timeZone: string, now: Date = new Date()): string {
   const instant = new Date(createdAt);
   const diff = now.getTime() - instant.getTime();
-  if (diff < MINUTE) return 'Just now';
-  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}m ago`;
-  if (diff < DAY) return `${Math.floor(diff / HOUR)}h ago`;
-  if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}d ago`;
-  return new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' }).format(instant);
+  if (diff < MINUTE) return i18n.t('notifications:time.justNow');
+  if (diff < HOUR) return i18n.t('notifications:time.minutes', { count: Math.floor(diff / MINUTE) });
+  if (diff < DAY) return i18n.t('notifications:time.hours', { count: Math.floor(diff / HOUR) });
+  if (diff < 7 * DAY) return i18n.t('notifications:time.days', { count: Math.floor(diff / DAY) });
+  return new Intl.DateTimeFormat(currentLocaleTag(), { timeZone, day: 'numeric', month: 'short' }).format(instant);
 }

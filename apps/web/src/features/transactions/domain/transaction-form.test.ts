@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import type { Transaction } from '@tandem/shared';
 import { changedFields, transactionFormSchema, toFormValues } from '@/features/transactions/domain/transaction-form';
 
@@ -17,6 +18,9 @@ const tx: Transaction = {
   createdAt: '2026-11-20T12:00:00.000Z',
   updatedAt: '2026-11-20T12:00:00.000Z',
 };
+
+// These cases type amounts the Spanish way (es-AR, the default language).
+beforeEach(() => setTestLanguage('es'));
 
 describe('transactionFormSchema', () => {
   it('normalises es-AR amounts and keeps them as strings', () => {
@@ -45,5 +49,13 @@ describe('changedFields', () => {
   it('includes paidBy and amount changes', () => {
     const next = transactionFormSchema.parse({ ...toFormValues(tx), amount: '130', paidById: 'u2' });
     expect(changedFields(tx, next)).toEqual({ amount: '130', paidById: 'u2' });
+  });
+});
+
+describe('transactionFormSchema in English', () => {
+  it('normalises en-US amounts ("1,234.50") and keeps them as strings', async () => {
+    await setTestLanguage('en');
+    const out = transactionFormSchema.parse({ ...toFormValues(tx), amount: '1,234.50' });
+    expect(out.amount).toBe('1234.50');
   });
 });

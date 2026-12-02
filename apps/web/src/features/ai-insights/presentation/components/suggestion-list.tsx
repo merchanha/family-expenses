@@ -1,8 +1,9 @@
 import { ArrowRight, Lightbulb } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { AiSuggestion } from '@tandem/shared';
 import { AiText } from '@/features/ai-insights/presentation/components/ai-text';
-import { SUGGESTION_DISPLAY } from '@/features/ai-insights/domain/ai-display';
+import { suggestionDisplay } from '@/features/ai-insights/domain/ai-display';
 
 interface SuggestionListProps {
   suggestions: AiSuggestion[];
@@ -15,11 +16,12 @@ interface SuggestionListProps {
  * the person can act themselves: never an apply, accept or one-click button.
  */
 export function SuggestionList({ suggestions, search }: SuggestionListProps) {
+  const { t } = useTranslation('ai');
   if (suggestions.length === 0) return null;
   return (
-    <ul aria-label="Suggestions" className="grid gap-space-sm md:grid-cols-3">
+    <ul aria-label={t('suggestions.list')} className="grid gap-space-sm md:grid-cols-3">
       {suggestions.map((s, i) => {
-        const display = SUGGESTION_DISPLAY[s.kind];
+        const display = suggestionDisplay(s.kind);
         return (
           <li key={i} className="flex flex-col gap-space-sm rounded-lg border border-hairline bg-surface-container-low p-space-md">
             <span className="flex w-fit items-center gap-1 rounded-full bg-secondary-fixed px-2 py-0.5 text-label-sm text-on-secondary-fixed">

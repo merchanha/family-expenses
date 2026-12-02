@@ -175,7 +175,7 @@ describe('AI Insights page', () => {
     const input = await screen.findByLabelText('Ask Tandem Co-pilot');
     await userEvent.type(input, 'Where can we save?{Enter}');
     // 03:00 UTC is midnight in Buenos Aires (household timezone).
-    expect(await screen.findByRole('alert')).toHaveTextContent('Daily Co-pilot limit reached. Resets at 00:00.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Daily Co-pilot limit reached. Resets at 12:00 AM.');
     expect(input).toHaveValue('Where can we save?');
     expect(within(screen.getByRole('log', { name: 'Conversation' })).queryByText('Where can we save?')).not.toBeInTheDocument();
   });
@@ -188,9 +188,9 @@ describe('AI Insights page', () => {
     renderRoute('/insights');
     expect(await screen.findByLabelText('Ask Tandem Co-pilot')).toBeDisabled();
     expect(await screen.findByRole('button', { name: 'Generate summary' })).toBeDisabled();
-    expect(screen.getAllByText('Daily Co-pilot limit reached. Resets at 00:00.')).toHaveLength(2);
+    expect(screen.getAllByText('Daily Co-pilot limit reached. Resets at 12:00 AM.')).toHaveLength(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByText('0 questions left today')).toBeInTheDocument();
+    expect(screen.getByText('No questions left today')).toBeInTheDocument();
     for (const chip of within(screen.getByRole('group', { name: 'Suggested questions' })).getAllByRole('button')) expect(chip).toBeDisabled();
   });
 

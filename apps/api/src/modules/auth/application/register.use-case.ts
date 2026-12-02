@@ -16,7 +16,7 @@ export class RegisterUseCase {
   async execute(input: RegisterInput): Promise<IssuedSession> {
     if (await this.users.findByEmail(input.email)) throw new EmailAlreadyRegisteredError();
     const passwordHash = await this.hasher.hash(input.password);
-    const user = await this.users.create({ name: input.name, email: input.email, passwordHash });
+    const user = await this.users.create({ name: input.name, email: input.email, passwordHash, locale: input.locale });
     return this.sessions.start(user.id);
   }
 }

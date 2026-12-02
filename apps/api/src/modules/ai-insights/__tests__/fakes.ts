@@ -1,8 +1,10 @@
+import type { Locale } from '@tandem/shared';
 import { FixedClock } from '../../../common/testing/fakes';
 import { AiAllowance } from '../application/ai-allowance';
 import { AiSettings } from '../application/ai-settings';
 import { FinanceContextAssembler } from '../application/finance-context.assembler';
 import { HouseholdTimezoneQuery } from '../application/household-timezone.query';
+import { UserLocaleQuery } from '../application/user-locale.query';
 import { AiTextGenerator, type AiTextRequest, type AiTextResult } from '../domain/ai-text-generator';
 import { AiSummaryRepository, AiUsageRepository, type AiUsageKind, type StoredSummary } from '../domain/ai-usage.repository';
 import type { FinanceContext } from '../domain/finance-context';
@@ -29,11 +31,11 @@ export class InMemoryAiUsageRepository extends AiUsageRepository {
 
 export class InMemoryAiSummaryRepository extends AiSummaryRepository {
   readonly rows = new Map<string, StoredSummary>();
-  async find(householdId: string, year: number, month: number): Promise<StoredSummary | null> {
-    return this.rows.get(`${householdId}|${year}|${month}`) ?? null;
+  async find(householdId: string, year: number, month: number, locale: Locale): Promise<StoredSummary | null> {
+    return this.rows.get(`${householdId}|${year}|${month}|${locale}`) ?? null;
   }
-  async upsert(householdId: string, s: StoredSummary): Promise<void> {
-    this.rows.set(`${householdId}|${s.year}|${s.month}`, s);
+  async upsert(householdId: string, locale: Locale, s: StoredSummary): Promise<void> {
+    this.rows.set(`${householdId}|${s.year}|${s.month}|${locale}`, s);
   }
 }
 
@@ -77,6 +79,21 @@ export class FixedTimezone extends HouseholdTimezoneQuery {
   }
   async execute(): Promise<string> {
     return this.tz;
+  }
+}
+
+/** Per-user locale for tests (defaults to ES, like User.locale). */
+export class FixedLocales extends UserLocaleQuery {
+  readonly byUser = new Map<string, Locale>();
+  constructor() {
+    super(null as unknown as ConstructorParameters<typeof UserLocaleQuery>[0]);
+  }
+  set(userId: string, locale: Locale): this {
+    this.byUser.set(userId, locale);
+    return this;
+  }
+  async execute(userId: string): Promise<Locale> {
+    return this.byUser.get(userId) ?? 'ES';
   }
 }
 

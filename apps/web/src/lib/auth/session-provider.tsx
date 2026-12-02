@@ -3,6 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, CSRF_HEADER, setHouseholdRequiredHandler, setSessionExpiredHandler, tryRefreshSession } from '@/lib/api';
 import { tokenStorage } from '@/lib/auth/token-storage';
 import { SessionContext, type SessionContextValue, type SessionState } from '@/lib/auth/session-context';
+import { languageFromLocale, setAppLanguage } from '@/lib/i18n';
+import type { AuthUser } from '@tandem/shared';
+
+/** After sign-in the account's language wins and is remembered on this browser (PO #60). */
+function applyAccountLanguage(user: AuthUser) {
+  void setAppLanguage(languageFromLocale(user.locale));
+}
 
 /**
  * Owns the auth session (never the Query cache — apps/web/CLAUDE.md §6/§12).
@@ -46,6 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           timer = setTimeout(bootstrap, result.retryAfterMs);
           return;
         }
+        if (result.kind === 'ok') applyAccountLanguage(result.session.user);
         setState(
           result.kind === 'ok'
             ? { status: 'authenticated', user: result.session.user, household: result.session.household }
@@ -62,9 +70,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       state,
       startSession(session) {
         tokenStorage.setAccessToken(session.accessToken);
+        applyAccountLanguage(session.user);
         setState({ status: 'authenticated', user: session.user, household: session.household });
       },
       updateSession(current) {
+        applyAccountLanguage(current.user);
         setState({ status: 'authenticated', user: current.user, household: current.household });
       },
       async signOut() {

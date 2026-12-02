@@ -1,4 +1,6 @@
 import type { CategoryComparison, DateRange } from '@tandem/shared';
+import { i18n } from '@/lib/i18n';
+import { dayRangeLabel } from '@/lib/month';
 
 /**
  * Financial Progress display rules (decision #16). Signs and labels only: every change, variance
@@ -28,21 +30,14 @@ export function changeTone(direction: Direction, higherIsBetter: boolean): 'posi
   return (direction === 'up') === higherIsBetter ? 'positive' : 'negative';
 }
 
-const MONTH_SHORT = (month: number) =>
-  new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month - 1, 15)));
-
-/** "Nov 1–21" for a range inside one month; "Oct 30 – Nov 2" otherwise. */
-export function rangeLabel({ from, to }: DateRange): string {
-  const [fy, fm, fd] = from.split('-').map(Number);
-  const [ty, tm, td] = to.split('-').map(Number);
-  if (!fy || !fm || !fd || !ty || !tm || !td) return `${from} – ${to}`;
-  if (fy === ty && fm === tm) return fd === td ? `${MONTH_SHORT(fm)} ${fd}` : `${MONTH_SHORT(fm)} ${fd}–${td}`;
-  return `${MONTH_SHORT(fm)} ${fd} – ${MONTH_SHORT(tm)} ${td}`;
+/** "1–21 nov" / "Nov 1–21" for a range inside one month; "30 oct – 2 nov" / "Oct 30 – Nov 2" otherwise. */
+export function rangeLabel(range: DateRange): string {
+  return dayRangeLabel(range);
 }
 
-/** "Nov 1–21 vs Oct 1–21". */
+/** "1–21 nov vs. 1–21 oct" / "Nov 1–21 vs Oct 1–21". */
 export function comparisonLabel(current: DateRange, previous: DateRange): string {
-  return `${rangeLabel(current)} vs ${rangeLabel(previous)}`;
+  return i18n.t('progress:range.comparison', { current: rangeLabel(current), previous: rangeLabel(previous) });
 }
 
 export type VarianceFilter = 'ALL' | 'INCREASES' | 'DECREASES';

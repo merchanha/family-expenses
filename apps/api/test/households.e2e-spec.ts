@@ -55,6 +55,21 @@ describe('Households (e2e)', () => {
     expect(again.body.error).toBe('ALREADY_IN_HOUSEHOLD');
   });
 
+  it("seeds default categories in the creator's language, once; a later language change never renames them (#59)", async () => {
+    const names = async (householdId: string) =>
+      (await ctx.prisma.category.findMany({ where: { householdId }, select: { name: true } })).map((c) => c.name).sort();
+    const es = await registerUser(ctx, 'seed-es', 'Ana', 'ES');
+    const esId = (await request(ctx.http).post('/api/households').set(bearer(es.accessToken)).send({ name: 'Casa' }).expect(201)).body.household.id;
+    expect(await names(esId)).toEqual(DEFAULT_CATEGORIES.map((c) => c.name.ES).sort());
+
+    const en = await registerUser(ctx, 'seed-en', 'Ben', 'EN');
+    const enId = (await request(ctx.http).post('/api/households').set(bearer(en.accessToken)).send({ name: 'Home' }).expect(201)).body.household.id;
+    expect(await names(enId)).toEqual(DEFAULT_CATEGORIES.map((c) => c.name.EN).sort());
+
+    await request(ctx.http).put('/api/auth/me/locale').set(bearer(es.accessToken)).send({ locale: 'EN' }).expect(200);
+    expect(await names(esId)).toEqual(DEFAULT_CATEGORIES.map((c) => c.name.ES).sort());
+  });
+
   it('validates household creation', async () => {
     const u = await registerUser(ctx, 'createval');
     const res = await request(ctx.http).post('/api/households').set(bearer(u.accessToken)).send({ name: '', timezone: 'Mars/Base', defaultCurrency: 'PESOS' }).expect(400);

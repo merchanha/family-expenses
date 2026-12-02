@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '@/app/nav';
 import { AppHeader } from '@/components/layout/app-header';
@@ -13,13 +14,14 @@ import { TransactionDialogProvider } from '@/features/transactions';
  */
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   const current = NAV_ITEMS.find((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
   return (
     <TransactionDialogProvider>
       <div className="min-h-dvh bg-surface">
         <Sidebar />
         <div className="flex min-h-dvh flex-col lg:pl-72">
-          <AppHeader title={current?.title ?? 'Tandem Finance'} monthScoped={current?.monthScoped ?? false} />
+          <AppHeader title={current ? t(`nav.${current.title}`) : t('brand')} monthScoped={current?.monthScoped ?? false} />
           <main className="mx-auto w-full max-w-[1200px] flex-1 px-margin py-space-lg md:px-margin-md lg:px-margin-lg">
             <FlashNotice />
             <Suspense fallback={<PageFallback />}>

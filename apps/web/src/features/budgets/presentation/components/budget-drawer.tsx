@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { ApiErrorCode, type Envelope } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ApiError } from '@/lib/api';
 import { actionErrorMessage, applyServerErrors } from '@/lib/form-errors';
-import { monthLabel, type YearMonth } from '@/lib/month';
+import { localizedZodResolver } from '@/lib/form-resolver';
+import { monthInText, type YearMonth } from '@/lib/month';
 import { splitLabel } from '@/features/households';
 import { useDeleteBudget, useUpsertBudget } from '@/features/budgets/application/use-budget-mutations';
 import {
@@ -27,17 +28,16 @@ interface BudgetDrawerProps {
   onOpenChange(open: boolean): void;
 }
 
-const INACTIVE_MESSAGE = 'This category is inactive, so it can’t get a new budget. Reactivate it first.';
-
 /** Envelope edit drawer (FOR-59): monthly amount + optional split, or remove the budget. */
 export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onOpenChange }: BudgetDrawerProps) {
   const upsert = useUpsertBudget();
   const remove = useDeleteBudget();
+  const { t } = useTranslation(['budgets', 'common']);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const budget = envelope?.budget ?? null;
   const form = useForm<BudgetFormValues, unknown, BudgetFormOutput>({
-    resolver: zodResolver(budgetFormSchema),
+    resolver: localizedZodResolver(budgetFormSchema),
     defaultValues: budgetFormDefaults(budget),
   });
   const { errors, isSubmitting } = form.formState;
@@ -59,7 +59,7 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ApiError && err.code === ApiErrorCode.CATEGORY_INACTIVE) {
-        setFormError(INACTIVE_MESSAGE);
+        setFormError(t('drawer.inactive'));
         return;
       }
       setFormError(applyServerErrors(err, form.setError, ['amount', 'splitPartner1Percent']));
@@ -83,33 +83,33 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
     <Sheet open={!!envelope} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader className="p-space-lg">
-          <SheetTitle className="font-headline text-headline-sm">{budget ? `Edit budget: ${name}` : `Set budget: ${name}`}</SheetTitle>
+          <SheetTitle className="font-headline text-headline-sm">{budget ? t('drawer.editTitle', { name }) : t('drawer.setTitle', { name })}</SheetTitle>
           <SheetDescription>
-            Monthly cap for {monthLabel(month)}. Changing a budget never changes transactions.
+            {t('drawer.description', { month: monthInText(month) })}
           </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-space-lg px-space-lg">
           <FormAlert message={formError} />
-          <FormField label="Monthly budget (ARS)" error={errors.amount?.message} hint="For example 80.000 or 1.234,50">
-            <Input inputMode="decimal" autoComplete="off" placeholder="0,00" {...form.register('amount')} />
+          <FormField label={t('drawer.amount')} error={errors.amount?.message} hint={t('drawer.amountHint')}>
+            <Input inputMode="decimal" autoComplete="off" placeholder={t('drawer.amountPlaceholder')} {...form.register('amount')} />
           </FormField>
 
           <fieldset className="flex flex-col gap-space-sm">
-            <legend className="mb-1 text-label-md text-on-surface">Split (planning only)</legend>
+            <legend className="mb-1 text-label-md text-on-surface">{t('drawer.split')}</legend>
             <label className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
               <input type="radio" value="DEFAULT" className="size-4 accent-secondary" {...form.register('splitMode')} />
-              Household default ({splitLabel(defaultSplitPartner1Percent)})
+              {t('drawer.householdDefault', { split: splitLabel(defaultSplitPartner1Percent) })}
             </label>
             <label className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
               <input type="radio" value="CUSTOM" className="size-4 accent-secondary" {...form.register('splitMode')} />
-              Custom split for this envelope
+              {t('drawer.custom')}
             </label>
             {splitMode === 'CUSTOM' && (
               <FormField
-                label="Partner 1 share (%)"
+                label={t('drawer.partner1Share')}
                 error={errors.splitPartner1Percent?.message}
-                hint="Partner 2 gets the rest. Shown as a label only; it never moves money."
+                hint={t('drawer.partner1ShareHint')}
               >
                 <Input inputMode="numeric" autoComplete="off" placeholder="50" {...form.register('splitPartner1Percent')} />
               </FormField>
@@ -118,24 +118,24 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
 
           <SheetFooter className="mt-auto flex-col gap-space-sm px-0 pb-space-lg sm:flex-col">
             <Button type="submit" disabled={isSubmitting || upsert.isPending}>
-              {upsert.isPending ? 'Saving…' : budget ? 'Save budget' : 'Set budget'}
+              {upsert.isPending ? t('common:actions.saving') : budget ? t('drawer.save') : t('drawer.set')}
             </Button>
             {budget &&
               (confirmRemove ? (
-                <div role="group" aria-label="Confirm removal" className="flex flex-col gap-space-sm rounded-md border border-negative-border bg-negative-container p-space-sm">
-                  <p className="text-body-sm text-on-surface">Remove the {monthLabel(month)} budget for {name}? Transactions stay as they are.</p>
+                <div role="group" aria-label={t('drawer.confirmRemoval')} className="flex flex-col gap-space-sm rounded-md border border-negative-border bg-negative-container p-space-sm">
+                  <p className="text-body-sm text-on-surface">{t('drawer.removeQuestion', { month: monthInText(month), name })}</p>
                   <div className="flex gap-space-sm">
                     <Button type="button" variant="destructive" onClick={onRemove} disabled={remove.isPending}>
-                      {remove.isPending ? 'Removing…' : 'Yes, remove'}
+                      {remove.isPending ? t('drawer.removing') : t('drawer.yesRemove')}
                     </Button>
                     <Button type="button" variant="secondary" onClick={() => setConfirmRemove(false)}>
-                      Keep it
+                      {t('drawer.keep')}
                     </Button>
                   </div>
                 </div>
               ) : (
                 <Button type="button" variant="ghost" className="text-danger-text" onClick={() => setConfirmRemove(true)}>
-                  Remove budget
+                  {t('drawer.remove')}
                 </Button>
               ))}
           </SheetFooter>

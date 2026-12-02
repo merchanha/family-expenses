@@ -19,7 +19,7 @@ describe('seedDefaultCategories (e2e, real DB)', () => {
   });
 
   it('creates the full default template on first run', async () => {
-    const created = await seedDefaultCategories(prisma, householdId);
+    const created = await seedDefaultCategories(prisma, householdId, 'EN');
     expect(created).toBe(DEFAULT_CATEGORIES.length);
 
     const rows = await prisma.category.findMany({ where: { householdId } });
@@ -34,15 +34,50 @@ describe('seedDefaultCategories (e2e, real DB)', () => {
   });
 
   it('is idempotent on a second run', async () => {
-    const created = await seedDefaultCategories(prisma, householdId);
+    const created = await seedDefaultCategories(prisma, householdId, 'EN');
     expect(created).toBe(0);
     expect(await prisma.category.count({ where: { householdId } })).toBe(DEFAULT_CATEGORIES.length);
   });
 
   it('only fills in missing defaults', async () => {
     await prisma.category.deleteMany({ where: { householdId, name: 'Salary', type: 'INCOME' } });
-    expect(await seedDefaultCategories(prisma, householdId)).toBe(1);
+    expect(await seedDefaultCategories(prisma, householdId, 'EN')).toBe(1);
     expect(await prisma.category.count({ where: { householdId } })).toBe(DEFAULT_CATEGORIES.length);
+  });
+});
+
+/** P7 decision #59: default names in the requested language; ES is the default. */
+describe('seedDefaultCategories — language (e2e, real DB)', () => {
+  const prisma = new PrismaClient();
+  const ids: string[] = [];
+  const newHousehold = async () => {
+    const h = await prisma.household.create({ data: { name: `e2e-seed-lang-${Date.now()}-${ids.length}` } });
+    ids.push(h.id);
+    return h.id;
+  };
+  afterAll(async () => {
+    await prisma.household.deleteMany({ where: { id: { in: ids } } });
+    await prisma.$disconnect();
+  });
+  const names = async (householdId: string) =>
+    (await prisma.category.findMany({ where: { householdId }, select: { name: true } })).map((c) => c.name).sort();
+
+  it('seeds Spanish names by default and English on request', async () => {
+    const es = await newHousehold();
+    expect(await seedDefaultCategories(prisma, es)).toBe(DEFAULT_CATEGORIES.length);
+    expect(await names(es)).toEqual(DEFAULT_CATEGORIES.map((c) => c.name.ES).sort());
+    expect(await names(es)).toContain('Supermercado y comida');
+    const en = await newHousehold();
+    await seedDefaultCategories(prisma, en, 'EN');
+    expect(await names(en)).toEqual(DEFAULT_CATEGORIES.map((c) => c.name.EN).sort());
+  });
+
+  it('every template has a distinct, non-empty name in both languages', () => {
+    for (const locale of ['ES', 'EN'] as const) {
+      const list = DEFAULT_CATEGORIES.map((c) => `${c.type}:${c.name[locale].toLowerCase()}`);
+      expect(new Set(list).size).toBe(DEFAULT_CATEGORIES.length);
+      expect(DEFAULT_CATEGORIES.every((c) => c.name[locale].trim().length > 0 && c.name[locale].length <= 50)).toBe(true);
+    }
   });
 });
 
@@ -88,7 +123,7 @@ describe('Category unique active name (e2e, real DB)', () => {
 
   it('seeding stays idempotent next to case-variant names', async () => {
     await add('salary', 'INCOME');
-    await expect(seedDefaultCategories(prisma, householdId)).resolves.toBe(DEFAULT_CATEGORIES.length - 1);
-    await expect(seedDefaultCategories(prisma, householdId)).resolves.toBe(0);
+    await expect(seedDefaultCategories(prisma, householdId, 'EN')).resolves.toBe(DEFAULT_CATEGORIES.length - 1);
+    await expect(seedDefaultCategories(prisma, householdId, 'EN')).resolves.toBe(0);
   });
 });

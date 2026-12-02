@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History, Pencil, PlusCircle, Trash2 } from 'lucide-react';
 import { ApiErrorCode, type SavingsContribution, type SavingsGoal } from '@tandem/shared';
+import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState } from '@/components/error-state';
 import { FormAlert } from '@/components/form-alert';
@@ -14,7 +15,7 @@ import { formatCalendarDate } from '@/lib/month';
 import { cn } from '@/lib/utils';
 import { useDeleteContribution } from '@/features/savings/application/use-contribution-mutations';
 import { useContributions } from '@/features/savings/application/use-contributions';
-import { ARCHIVED_GOAL_MESSAGE } from '@/features/savings/presentation/components/contribution-form-dialog';
+import { archivedGoalMessage } from '@/features/savings/presentation/components/contribution-form-dialog';
 
 const SLOT_DOT = { PARTNER_1: 'bg-partner-1', PARTNER_2: 'bg-partner-2' } as const;
 
@@ -33,6 +34,7 @@ interface ContributionsSheetProps {
 export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: ContributionsSheetProps) {
   const query = useContributions(goal?.id ?? null);
   const remove = useDeleteContribution();
+  const { t } = useTranslation('savings');
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const readOnly = goal?.status === 'ARCHIVED';
@@ -50,7 +52,7 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
       {
         onSuccess: () => setConfirmId(null),
         onError: (err) =>
-          setError(err instanceof ApiError && err.code === ApiErrorCode.SAVINGS_GOAL_ARCHIVED ? ARCHIVED_GOAL_MESSAGE : actionErrorMessage(err)),
+          setError(err instanceof ApiError && err.code === ApiErrorCode.SAVINGS_GOAL_ARCHIVED ? archivedGoalMessage() : actionErrorMessage(err)),
       },
     );
   };
@@ -61,9 +63,9 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
     <Sheet open={!!goal} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader className="p-space-lg">
-          <SheetTitle className="font-headline text-headline-sm">Contributions: {goal?.name}</SheetTitle>
+          <SheetTitle className="font-headline text-headline-sm">{t('history.title', { name: goal?.name })}</SheetTitle>
           <SheetDescription>
-            {readOnly ? 'This goal is archived, so its history is read-only.' : 'Money set aside for this goal. Contributions are never expenses.'}
+            {readOnly ? t('history.readOnly') : t('history.description')}
           </SheetDescription>
         </SheetHeader>
 
@@ -71,22 +73,22 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
           {goal && !readOnly && (
             <Button onClick={() => onAdd(goal)}>
               <PlusCircle aria-hidden="true" />
-              Add contribution
+              {t('history.add')}
             </Button>
           )}
           <FormAlert message={error} />
 
           {query.isPending ? (
-            <div className="flex flex-col gap-space-sm" aria-label="Loading contributions">
+            <div className="flex flex-col gap-space-sm" aria-label={t('history.loading')}>
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
             </div>
           ) : query.isError ? (
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} title="Couldn't load contributions" />
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} title={t('history.loadError')} />
           ) : items.length === 0 ? (
-            <EmptyState icon={History} title="No contributions yet" description="Contributions you or your partner add show up here." />
+            <EmptyState icon={History} title={t('history.empty')} description={t('history.emptyHint')} />
           ) : (
-            <ul className="flex flex-col gap-space-sm" aria-label="Contributions">
+            <ul className="flex flex-col gap-space-sm" aria-label={t('history.list')}>
               {items.map((c) => (
                 <li key={c.id} className="flex flex-col gap-space-xs rounded-md border border-hairline bg-surface-container-lowest p-space-sm">
                   <div className="flex items-start justify-between gap-space-sm">
@@ -105,14 +107,14 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
                     </div>
                     {!readOnly && goal && (
                       <div className="flex shrink-0">
-                        <Button variant="ghost" size="icon" aria-label={`Edit contribution of ${formatCalendarDate(c.contributionDate)}`} onClick={() => onEdit(goal, c)}>
+                        <Button variant="ghost" size="icon" aria-label={t('history.editAria', { date: formatCalendarDate(c.contributionDate) })} onClick={() => onEdit(goal, c)}>
                           <Pencil className="size-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="text-danger-text"
-                          aria-label={`Delete contribution of ${formatCalendarDate(c.contributionDate)}`}
+                          aria-label={t('history.deleteAria', { date: formatCalendarDate(c.contributionDate) })}
                           onClick={() => setConfirmId(c.id)}
                         >
                           <Trash2 className="size-4" />
@@ -122,14 +124,14 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
                   </div>
                   {c.notes && <p className="text-body-sm break-words text-on-surface-variant">{c.notes}</p>}
                   {confirmId === c.id && (
-                    <div role="group" aria-label="Confirm delete" className="flex flex-col gap-space-sm rounded-md border border-negative-border bg-negative-container p-space-sm">
-                      <p className="text-body-sm text-on-surface">Delete this contribution? The goal’s saved amount goes down by this amount.</p>
+                    <div role="group" aria-label={t('history.confirm')} className="flex flex-col gap-space-sm rounded-md border border-negative-border bg-negative-container p-space-sm">
+                      <p className="text-body-sm text-on-surface">{t('history.confirmQuestion')}</p>
                       <div className="flex gap-space-sm">
                         <Button type="button" variant="destructive" onClick={() => onDelete(c)} disabled={remove.isPending}>
-                          {remove.isPending ? 'Deleting…' : 'Yes, delete'}
+                          {remove.isPending ? t('history.deleting') : t('history.yesDelete')}
                         </Button>
                         <Button type="button" variant="secondary" onClick={() => setConfirmId(null)}>
-                          Keep it
+                          {t('history.keep')}
                         </Button>
                       </div>
                     </div>

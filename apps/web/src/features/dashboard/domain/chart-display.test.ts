@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import { isZeroAmount, plotValue, shortDayLabel } from '@/features/dashboard/domain/chart-display';
 
 describe('chart display helpers', () => {
@@ -8,8 +9,13 @@ describe('chart display helpers', () => {
   });
 
   it('labels calendar days without timezone drift', () => {
-    expect(shortDayLabel('2026-11-01')).toBe('1 Nov');
-    expect(shortDayLabel('2026-12-31')).toBe('31 Dec');
+    expect(shortDayLabel('2026-11-01')).toBe('Nov 1');
+    expect(shortDayLabel('2026-12-31')).toBe('Dec 31');
+  });
+
+  it('labels calendar days in Spanish', async () => {
+    await setTestLanguage('es');
+    expect(shortDayLabel('2026-11-01')).toBe('1 nov');
   });
 
   it('detects zero amounts from the string', () => {

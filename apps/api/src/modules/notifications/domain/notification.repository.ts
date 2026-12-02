@@ -2,15 +2,19 @@ import type Decimal from 'decimal.js';
 import type {
   BudgetThresholdMetadata,
   GoalMilestoneMetadata,
+  NOTIFICATION_VALUES_VERSION,
   NotificationPreferences,
   NotificationType,
   SpendingIncreaseMetadata,
 } from '@tandem/shared';
 
+/** New rows always store versioned structured values (P7, FOR-118); only pre-P7 rows lack them (#62). */
+type Structured<T> = T & { version: typeof NOTIFICATION_VALUES_VERSION; currency: string };
+
 export type NewNotification =
-  | { type: 'BUDGET_THRESHOLD'; metadata: BudgetThresholdMetadata }
-  | { type: 'SPENDING_INCREASE'; metadata: SpendingIncreaseMetadata }
-  | { type: 'GOAL_MILESTONE'; metadata: GoalMilestoneMetadata };
+  | { type: 'BUDGET_THRESHOLD'; metadata: Structured<BudgetThresholdMetadata> }
+  | { type: 'SPENDING_INCREASE'; metadata: Structured<SpendingIncreaseMetadata> }
+  | { type: 'GOAL_MILESTONE'; metadata: Structured<GoalMilestoneMetadata> };
 
 /** Household-wide alert (userId null, decision #23) with its snapshot copy and dedupe key. */
 export type NewHouseholdNotification = NewNotification & {

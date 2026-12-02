@@ -1,5 +1,6 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import type { CashFlowPoint } from '@tandem/shared';
+import { Trans, useTranslation } from 'react-i18next';
 import { formatMoney, formatMoneyCompact } from '@/lib/money';
 import { plotValue, shortDayLabel } from '@/features/dashboard/domain/chart-display';
 
@@ -16,18 +17,19 @@ interface Row {
 }
 
 const SERIES = [
-  { key: 'income', label: 'Income', color: 'var(--chart-income)' },
-  { key: 'expenses', label: 'Expenses', color: 'var(--chart-expenses)' },
+  { key: 'income', color: 'var(--chart-income)' },
+  { key: 'expenses', color: 'var(--chart-expenses)' },
 ] as const;
 
 function CashFlowTooltip({ active, payload, currency }: TooltipProps<number, string> & { currency: string }) {
+  const { t } = useTranslation('dashboard');
   const row = active ? (payload?.[0]?.payload as Row | undefined) : undefined;
   if (!row) return null;
   return (
     <div className="rounded-md border border-hairline bg-surface-container-lowest px-space-sm py-space-xs text-body-sm shadow-level-2">
       <p className="text-label-sm text-on-surface-variant">{shortDayLabel(row.date)}</p>
-      <p className="tabular text-on-surface">Income: {formatMoney(row.point.cumulativeIncome, { currency })}</p>
-      <p className="tabular text-on-surface">Expenses: {formatMoney(row.point.cumulativeExpenses, { currency })}</p>
+      <p className="tabular text-on-surface">{t('cashFlow.tooltipIncome', { amount: formatMoney(row.point.cumulativeIncome, { currency }) })}</p>
+      <p className="tabular text-on-surface">{t('cashFlow.tooltipExpenses', { amount: formatMoney(row.point.cumulativeExpenses, { currency }) })}</p>
     </div>
   );
 }
@@ -44,14 +46,15 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
     point: p,
   }));
   const last = points.at(-1);
+  const { t } = useTranslation('dashboard');
 
   return (
     <figure className="flex flex-col gap-space-sm">
-      <ul className="flex flex-wrap gap-space-md text-label-sm text-on-surface-variant" aria-label="Legend">
+      <ul className="flex flex-wrap gap-space-md text-label-sm text-on-surface-variant" aria-label={t('cashFlow.legend')}>
         {SERIES.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
-            {s.label}
+            {t(`cashFlow.${s.key}`)}
           </li>
         ))}
       </ul>
@@ -80,7 +83,7 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
                 key={s.key}
                 type="monotone"
                 dataKey={s.key}
-                name={s.label}
+                name={t(`cashFlow.${s.key}`)}
                 stroke={s.color}
                 strokeWidth={2}
                 fill={s.color}
@@ -95,9 +98,16 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
       </div>
       {last && (
         <figcaption className="text-body-sm text-on-surface-variant">
-          Through {shortDayLabel(last.date)}: income{' '}
-          <span className="tabular text-on-surface">{formatMoney(last.cumulativeIncome, { currency })}</span>, expenses{' '}
-          <span className="tabular text-on-surface">{formatMoney(last.cumulativeExpenses, { currency })}</span>.
+          <Trans
+            t={t}
+            i18nKey="cashFlow.caption"
+            values={{
+              date: shortDayLabel(last.date),
+              income: formatMoney(last.cumulativeIncome, { currency }),
+              expenses: formatMoney(last.cumulativeExpenses, { currency }),
+            }}
+            components={{ amount: <span className="tabular text-on-surface" /> }}
+          />
         </figcaption>
       )}
     </figure>

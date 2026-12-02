@@ -1,31 +1,32 @@
 import { useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ApiErrorCode, type InvitePreviewResponse } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/auth/session-context';
-import { NETWORK_ERROR_MESSAGE } from '@/lib/form-errors';
+import { apiErrorMessage } from '@/lib/form-errors';
+import { i18n } from '@/lib/i18n';
 import { useAcceptInvite } from '@/features/households/application/use-accept-invite';
 import { useInvitePreview } from '@/features/households/application/use-invite-preview';
 
 function acceptErrorMessage(err: unknown, invite: InvitePreviewResponse): string {
-  if (!(err instanceof ApiError)) return 'Something went wrong. Please try again.';
-  if (err.status === 0) return NETWORK_ERROR_MESSAGE;
+  if (!(err instanceof ApiError)) return apiErrorMessage(err);
   switch (err.code) {
     case ApiErrorCode.INVITE_EMAIL_MISMATCH:
-      return `This invitation was sent to ${invite.email}. Sign in with that email to accept it.`;
+      return i18n.t('households:join.emailMismatch', { email: invite.email });
     case ApiErrorCode.ALREADY_IN_HOUSEHOLD:
-      return 'You already belong to a Shared Space.';
+      return i18n.t('households:join.alreadyInHousehold');
     case ApiErrorCode.HOUSEHOLD_FULL:
-      return 'This Shared Space already has two partners.';
+      return i18n.t('households:join.full');
     case ApiErrorCode.INVITE_NOT_FOUND:
     case ApiErrorCode.INVITE_NOT_USABLE:
-      return 'This invitation is no longer valid. Ask your partner to send a new one.';
+      return i18n.t('households:join.noLongerValid');
     default:
-      return err.message;
+      return apiErrorMessage(err);
   }
 }
 
@@ -36,6 +37,7 @@ export function JoinHouseholdPage() {
   const { state } = useSession();
   const preview = useInvitePreview(token);
   const accept = useAcceptInvite();
+  const { t } = useTranslation('households');
   const [error, setError] = useState<string | null>(null);
 
   if (!token) return <Navigate to="/sign-in" replace />;
@@ -45,26 +47,26 @@ export function JoinHouseholdPage() {
 
   let body;
   if (preview.isPending || state.status === 'loading') {
-    body = <Skeleton className="h-24 w-full" aria-label="Loading invitation" />;
+    body = <Skeleton className="h-24 w-full" aria-label={t('join.loading')} />;
   } else if (preview.isError || !usable) {
-    body = <FormAlert message="This invitation link is invalid or has expired. Ask your partner to send a new one." />;
+    body = <FormAlert message={t('join.invalid')} />;
   } else if (state.status === 'anonymous') {
     body = (
       <div className="flex flex-col gap-space-sm">
         <Button asChild size="lg" className="h-12 text-label-md">
-          <Link to={`/create-account?invite=${encodeURIComponent(token)}`}>Create account & join</Link>
+          <Link to={`/create-account?invite=${encodeURIComponent(token)}`}>{t('join.createAndJoin')}</Link>
         </Button>
         <Button asChild variant="secondary" size="lg">
-          <Link to={`/sign-in?redirect=${encodeURIComponent(here)}`}>I already have an account</Link>
+          <Link to={`/sign-in?redirect=${encodeURIComponent(here)}`}>{t('join.haveAccount')}</Link>
         </Button>
       </div>
     );
   } else if (state.household) {
     body = (
       <div className="flex flex-col gap-space-md">
-        <FormAlert message={`You're already in the Shared Space "${state.household.name}".`} />
+        <FormAlert message={t('join.alreadyIn', { name: state.household.name })} />
         <Button asChild variant="secondary">
-          <Link to="/dashboard">Go to dashboard</Link>
+          <Link to="/dashboard">{t('join.goToDashboard')}</Link>
         </Button>
       </div>
     );
@@ -87,7 +89,7 @@ export function JoinHouseholdPage() {
             }
           }}
         >
-          {accept.isPending ? 'Joining…' : `Join ${invite.householdName}`}
+          {accept.isPending ? t('join.joining') : t('join.join', { name: invite.householdName })}
         </Button>
       </div>
     );
@@ -103,11 +105,15 @@ export function JoinHouseholdPage() {
           <span className="flex size-10 items-center justify-center rounded-base bg-partner-2-container text-on-partner-2-container">
             <Users className="size-5" aria-hidden="true" />
           </span>
-          <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">Accept Partner Invite</h1>
+          <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">{t('join.title')}</h1>
           <p className="text-body-md text-on-surface-variant">
             {preview.data && usable
-              ? `${preview.data.invitedByName} invited ${preview.data.email} to share "${preview.data.householdName}" on Tandem.`
-              : 'Join your partner’s Shared Space on Tandem.'}
+              ? t('join.description', {
+                  name: preview.data.invitedByName,
+                  email: preview.data.email,
+                  household: preview.data.householdName,
+                })
+              : t('join.descriptionFallback')}
           </p>
         </header>
         {body}

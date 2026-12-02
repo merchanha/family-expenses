@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { setTestLanguage } from '@/test/i18n';
 import {
   compareMonths,
   currentMonth,
+  dayRangeLabel,
+  monthInText,
   formatCalendarDate,
   monthLabel,
   parseMonthParam,
   shiftMonth,
+  shortMonthName,
   todayIso,
   toMonthParam,
 } from '@/lib/month';
@@ -34,9 +38,24 @@ describe('month helpers', () => {
     expect(todayIso('America/Argentina/Buenos_Aires', now)).toBe('2026-11-30');
   });
 
-  it('labels months and calendar dates in English (day first) without timezone drift', () => {
+  it('labels months and calendar dates in English without timezone drift', () => {
     expect(monthLabel({ year: 2026, month: 11 })).toBe('November 2026');
-    expect(formatCalendarDate('2026-11-01')).toBe('1 Nov 2026');
-    expect(formatCalendarDate('2026-11-21')).toBe('21 Nov 2026');
+    expect(monthInText({ year: 2026, month: 11 })).toBe('November 2026');
+    expect(formatCalendarDate('2026-11-01')).toBe('11/01/2026');
+    expect(formatCalendarDate('2026-11-21')).toBe('11/21/2026');
+    expect(shortMonthName(11)).toBe('Nov');
+    expect(dayRangeLabel({ from: '2026-11-01', to: '2026-11-21' })).toBe('Nov 1–21');
+    expect(dayRangeLabel({ from: '2026-10-30', to: '2026-11-02' })).toBe('Oct 30 – Nov 2');
+  });
+
+  it('labels months and calendar dates in Spanish (es-AR, PO #64)', async () => {
+    await setTestLanguage('es');
+    expect(monthLabel({ year: 2026, month: 11 })).toBe('Noviembre 2026');
+    // Inside running text the month is lowercase; headers keep monthLabel.
+    expect(monthInText({ year: 2026, month: 11 })).toBe('noviembre de 2026');
+    expect(formatCalendarDate('2026-11-30')).toBe('30/11/2026');
+    expect(shortMonthName(11)).toBe('nov');
+    expect(dayRangeLabel({ from: '2026-11-01', to: '2026-11-21' })).toBe('1–21 nov');
+    expect(dayRangeLabel({ from: '2026-11-21', to: '2026-11-21' })).toBe('21 nov');
   });
 });

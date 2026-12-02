@@ -1,3 +1,4 @@
+import type { Locale } from '@tandem/shared';
 import { AccessTokens, IssuedAccessToken } from '../domain/access-tokens';
 import { EmailAlreadyRegisteredError } from '../domain/auth.errors';
 import { PasswordHasher } from '../domain/password-hasher';
@@ -19,12 +20,17 @@ export class InMemoryUserRepository extends UserRepository {
   }
   async create(user: NewUser) {
     if (await this.findByEmail(user.email)) throw new EmailAlreadyRegisteredError();
-    const row: User = { ...user, id: id('user'), createdAt: new Date() };
+    const row: User = { ...user, locale: user.locale ?? 'ES', id: id('user'), createdAt: new Date() };
     this.rows.set(row.id, row);
     return row;
   }
   async updateName(userId: string, name: string) {
     const row = { ...this.rows.get(userId)!, name };
+    this.rows.set(userId, row);
+    return row;
+  }
+  async updateLocale(userId: string, locale: Locale) {
+    const row = { ...this.rows.get(userId)!, locale };
     this.rows.set(userId, row);
     return row;
   }
