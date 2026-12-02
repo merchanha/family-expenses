@@ -42,7 +42,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        "relative flex min-h-10 cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-body-md outline-none select-none focus:bg-surface-container-low data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[variant=destructive]:text-danger-text [&_svg]:size-4 [&_svg]:shrink-0",
+        "relative flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-body-md outline-none select-none focus:bg-surface-container-low data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[variant=destructive]:text-danger-text [&_svg]:size-4 [&_svg]:shrink-0",
         className
       )}
       {...props}

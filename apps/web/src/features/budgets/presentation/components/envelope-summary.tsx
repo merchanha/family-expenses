@@ -19,7 +19,7 @@ export function EnvelopeSummary({ summary, currency }: EnvelopeSummaryProps) {
   const over = isNegativeAmount(summary.remaining);
   const { t } = useTranslation('budgets');
   return (
-    <div className="grid gap-gutter md:grid-cols-3">
+    <div className="grid gap-gutter md:grid-cols-2 xl:grid-cols-3">
       <KpiCard
         label={t('summary.allocation')}
         icon={Wallet}
@@ -65,7 +65,7 @@ export function EnvelopeSummary({ summary, currency }: EnvelopeSummaryProps) {
 
 export function EnvelopeSummarySkeleton() {
   return (
-    <div className="grid gap-gutter md:grid-cols-3">
+    <div className="grid gap-gutter md:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: 3 }, (_, i) => (
         <KpiCardSkeleton key={i} />
       ))}

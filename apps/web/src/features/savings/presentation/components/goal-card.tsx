@@ -50,7 +50,8 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
           <PiggyBank className="size-5" aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="font-headline text-headline-sm break-words text-on-surface">{goal.name}</h3>
+          {/* Goal names may use 2 lines on the card; the full name is in `title` and the edit dialog (PO #74). */}
+          <h3 title={goal.name} className="line-clamp-2 font-headline text-headline-sm break-words text-on-surface">{goal.name}</h3>
           {goal.description && <p className="text-body-sm break-words text-on-surface-variant">{goal.description}</p>}
         </div>
         <DropdownMenu>
@@ -100,10 +101,10 @@ export function GoalCard({ goal, names, defaultSplitPartner1Percent, today, onAc
 
       <div className="flex flex-col gap-space-xs">
         <div className="flex flex-wrap items-baseline justify-between gap-x-space-sm">
-          <p className="text-body-md text-on-surface-variant">
+          {/* "of <target>" wraps as one unit under the saved amount on narrow cards (PO #74). */}
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-body-md text-on-surface-variant">
             <MoneyAmount amount={goal.currentAmount} currency={goal.currency} className="font-headline text-stat-md text-on-surface" />
             <span className="whitespace-nowrap">
-              {' '}
               {t('card.of')} <MoneyAmount amount={goal.targetAmount} currency={goal.currency} />
             </span>
           </p>

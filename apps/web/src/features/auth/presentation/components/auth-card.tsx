@@ -30,7 +30,7 @@ function AuthTabs() {
             to={`${t.to}${search}`}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'rounded-full px-space-md py-2 text-label-md transition-colors',
+              'inline-flex items-center rounded-full px-space-md py-2 text-label-md transition-colors pointer-coarse:min-h-11',
               active ? 'bg-surface-container-lowest text-on-surface shadow-level-1' : 'text-on-surface-variant hover:text-on-surface',
             )}
           >

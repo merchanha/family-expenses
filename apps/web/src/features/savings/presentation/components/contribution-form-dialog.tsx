@@ -6,7 +6,7 @@ import { ApiErrorCode, GOAL_TEXT_MAX, type HouseholdMember, type SavingsContribu
 import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, dialogFooterSticky, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { applyServerErrors } from '@/lib/form-errors';
@@ -103,7 +103,7 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
 
   return (
     <Dialog open={!!goal} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg gap-space-lg overflow-y-auto">
+      <DialogContent className="gap-space-lg">
         <DialogHeader className="text-left">
           <DialogTitle>{editing ? t('contribution.editTitle') : t('contribution.addTitle')}</DialogTitle>
           <DialogDescription>
@@ -160,12 +160,12 @@ export function ContributionFormDialog({ goal, contribution, members, myUserId, 
             <textarea
               rows={2}
               maxLength={GOAL_TEXT_MAX}
-              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-base text-on-surface outline-none md:text-body-md placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               {...form.register('notes')}
             />
           </FormField>
 
-          <div className="-mx-space-lg -mb-space-lg flex flex-col-reverse gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:justify-end">
+          <div className={cn(dialogFooterSticky, 'flex flex-col-reverse gap-space-sm sm:flex-row sm:justify-end')}>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               {t('common:actions.cancel')}
             </Button>

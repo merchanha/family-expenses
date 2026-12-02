@@ -6,7 +6,7 @@ import { ApiErrorCode, type Transaction, type TransactionType } from '@tandem/sh
 import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, dialogFooterSticky, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { actionErrorMessage, apiErrorMessage, applyServerErrors } from '@/lib/form-errors';
@@ -168,7 +168,16 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl gap-space-lg">
+      <DialogContent
+        className="gap-space-lg sm:max-w-xl"
+        // The amount is the only autofocus target in the app (PO #73).
+        onOpenAutoFocus={(event) => {
+          const amount = document.getElementById(ids.amount);
+          if (!amount) return;
+          event.preventDefault();
+          amount.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-space-sm">
             <TitleIcon className="size-5" aria-hidden="true" />
@@ -195,7 +204,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                   aria-checked={selected}
                   onClick={() => setType(option)}
                   className={cn(
-                    'flex min-h-10 items-center justify-center gap-1.5 rounded-base text-label-md transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                    'flex min-h-10 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-base text-label-md transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                     selected
                       ? cn('bg-surface-container-lowest shadow-level-1', option === 'EXPENSE' ? 'text-danger-text' : 'text-positive-text')
                       : 'text-on-surface-variant hover:text-on-surface',
@@ -223,7 +232,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                 placeholder={t('form.amountPlaceholder')}
                 aria-invalid={errors.amount ? true : undefined}
                 aria-describedby={errors.amount ? `${ids.amount}-error` : `${ids.amount}-hint`}
-                className="w-full max-w-60 bg-transparent text-center font-headline text-stat-lg-mobile text-on-surface tabular outline-none placeholder:text-on-surface-variant/40 md:text-stat-lg"
+                className="min-h-11 w-full max-w-60 bg-transparent text-center font-headline text-stat-lg-mobile text-on-surface tabular outline-none placeholder:text-on-surface-variant/40 md:text-stat-lg"
                 {...form.register('amount')}
               />
             </div>
@@ -291,7 +300,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                 aria-describedby={errors.categoryId ? `${ids.category}-error` : undefined}
                 disabled={categories.isPending}
                 className={cn(
-                  'h-11 w-full rounded-base border border-transparent bg-surface-container-low px-3 text-body-md text-on-surface outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-negative-border',
+                  'h-11 w-full rounded-base border border-transparent bg-surface-container-low px-3 text-base text-on-surface outline-none md:text-body-md focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-negative-border',
                   !categoryId && 'text-on-surface-variant',
                 )}
                 {...form.register('categoryId')}
@@ -316,7 +325,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                 <label htmlFor={ids.date} className="text-label-md text-on-surface">
                   {t('form.date')}
                 </label>
-                <span className="flex gap-1">
+                <span className="flex gap-1 pointer-coarse:gap-space-sm">
                   {[
                     { label: t('form.today'), value: today },
                     { label: t('form.yesterday'), value: yesterday(today) },
@@ -327,7 +336,8 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
                       aria-pressed={transactionDate === d.value}
                       onClick={() => form.setValue('transactionDate', d.value, { shouldValidate: true })}
                       className={cn(
-                        'rounded-sm px-1.5 py-0.5 text-label-sm',
+                        // 44px hit area on touch without changing the compact chip look (PO #72).
+                        'rounded-sm px-1.5 py-0.5 text-label-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:rounded-base pointer-coarse:px-space-md',
                         transactionDate === d.value ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container-low text-on-surface-variant',
                       )}
                     >
@@ -351,18 +361,18 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, default
             <textarea
               rows={2}
               maxLength={1000}
-              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-base text-on-surface outline-none md:text-body-md placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               {...form.register('notes')}
             />
           </FormField>
 
-          <div className="-mx-space-lg -mb-space-lg flex flex-col gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:items-center sm:justify-between">
+          <div className={cn(dialogFooterSticky, 'flex flex-col gap-space-sm sm:flex-row sm:items-center sm:justify-between')}>
             {editing ? (
               <Button type="button" variant="destructive" onClick={onDelete} disabled={remove.isPending}>
                 {remove.isPending ? t('form.deleting') : confirmDelete ? t('form.confirmDelete') : t('form.delete')}
               </Button>
             ) : (
-              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
+              <label className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
                 <input
                   type="checkbox"
                   className="size-4 accent-secondary"

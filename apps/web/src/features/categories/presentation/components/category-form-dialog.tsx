@@ -105,7 +105,7 @@ export function CategoryFormDialog({ open, onOpenChange, category, defaultType =
                 <label
                   key={option}
                   className={cn(
-                    'flex min-h-10 cursor-pointer items-center justify-center rounded-[6px] text-label-md has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                    'flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center justify-center rounded-[6px] text-label-md has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                     type === option ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant',
                     editing && 'cursor-not-allowed opacity-70',
                   )}
@@ -129,7 +129,7 @@ export function CategoryFormDialog({ open, onOpenChange, category, defaultType =
                     key={name}
                     title={iconLabel}
                     className={cn(
-                      'flex size-10 cursor-pointer items-center justify-center rounded-base border has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                      'flex size-10 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-base border has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                       icon === name
                         ? 'border-secondary bg-secondary-fixed text-on-secondary-fixed'
                         : 'border-transparent bg-surface-container-low text-on-surface-variant hover:text-on-surface',
@@ -150,7 +150,7 @@ export function CategoryFormDialog({ open, onOpenChange, category, defaultType =
                 <label
                   key={hex}
                   className={cn(
-                    'flex size-10 cursor-pointer items-center justify-center rounded-full border-2 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                    'flex size-10 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-full border-2 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                     color === hex ? 'border-on-surface' : 'border-transparent',
                   )}
                 >

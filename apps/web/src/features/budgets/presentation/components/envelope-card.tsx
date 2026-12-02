@@ -44,7 +44,7 @@ export function EnvelopeCard({ envelope, currency, defaultSplitPartner1Percent, 
       <header className="flex items-start gap-space-sm">
         <CategoryIcon icon={category.icon} color={category.color} className={category.isActive ? undefined : 'opacity-50'} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h4 className="truncate text-label-md text-on-surface">{category.name}</h4>
+          <h4 title={category.name} className="truncate text-label-md text-on-surface">{category.name}</h4>
           <span className="flex flex-wrap items-center gap-1">
             <BudgetStatusBadge status={status} />
             {!category.isActive && <Badge variant="outline">{t('envelope.inactive')}</Badge>}
@@ -63,7 +63,7 @@ export function EnvelopeCard({ envelope, currency, defaultSplitPartner1Percent, 
           <span className="text-body-sm text-on-surface-variant">{t('envelope.spent')}</span>
         </p>
         {budget && envelope.remaining !== null && (
-          <p className="flex flex-col items-end text-body-sm">
+          <p className="flex flex-col items-start text-body-sm">
             <span className={cn('tabular', over ? 'text-danger-text' : display.text)}>
               {over
                 ? t('envelope.over', { amount: money(absAmount(envelope.remaining)) })

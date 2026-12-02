@@ -89,11 +89,9 @@ export function HouseholdSection({ data }: { data: CurrentHouseholdResponse }) {
           }
         >
           <Input
-            type="number"
+            // Text + numeric keyboard, not type="number" (scroll changes it; PO #76).
             inputMode="numeric"
-            min={1}
-            max={99}
-            step={1}
+            autoComplete="off"
             className="w-32 tabular"
             {...form.register('defaultSplitPartner1Percent', { valueAsNumber: true })}
           />

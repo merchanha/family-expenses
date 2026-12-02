@@ -82,7 +82,7 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
   return (
     <Sheet open={!!envelope} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
-        <SheetHeader className="p-space-lg">
+        <SheetHeader className="p-space-lg pr-16">
           <SheetTitle className="font-headline text-headline-sm">{budget ? t('drawer.editTitle', { name }) : t('drawer.setTitle', { name })}</SheetTitle>
           <SheetDescription>
             {t('drawer.description', { month: monthInText(month) })}
@@ -97,11 +97,11 @@ export function BudgetDrawer({ envelope, month, defaultSplitPartner1Percent, onO
 
           <fieldset className="flex flex-col gap-space-sm">
             <legend className="mb-1 text-label-md text-on-surface">{t('drawer.split')}</legend>
-            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
+            <label className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-body-md text-on-surface">
               <input type="radio" value="DEFAULT" className="size-4 accent-secondary" {...form.register('splitMode')} />
               {t('drawer.householdDefault', { split: splitLabel(defaultSplitPartner1Percent) })}
             </label>
-            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
+            <label className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-body-md text-on-surface">
               <input type="radio" value="CUSTOM" className="size-4 accent-secondary" {...form.register('splitMode')} />
               {t('drawer.custom')}
             </label>

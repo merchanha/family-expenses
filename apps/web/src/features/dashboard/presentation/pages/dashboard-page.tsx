@@ -51,8 +51,9 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-space-lg">
       <div className="flex flex-wrap items-end justify-between gap-space-md">
-        <div>
-          <h2 className="font-headline text-display-lg-mobile text-on-surface md:text-display-lg">
+        <div className="min-w-0 max-w-full">
+          {/* The Shared Space name is user data: one line, full name in `title` (PO #74). */}
+          <h2 title={household?.name} className="truncate font-headline text-display-lg-mobile text-on-surface md:text-display-lg">
             {household?.name ?? t('fallbackTitle')}
           </h2>
           <p className="text-body-lg text-on-surface-variant">
@@ -138,7 +139,7 @@ export function DashboardPage() {
           aside={
             <Link
               to={{ pathname: '/transactions', search: kept ? `?${kept}` : '' }}
-              className="flex min-h-10 shrink-0 items-center gap-1 text-label-md text-secondary hover:underline"
+              className="flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center gap-1 text-label-md text-secondary hover:underline"
             >
               {t('recent.viewAll')}
               <ArrowRight className="size-4" aria-hidden="true" />
