@@ -68,7 +68,7 @@ export function SignInPage() {
           label={t('signIn.password')}
           error={errors.password?.message}
           aside={
-            <Link to="/reset-password" className="text-label-sm text-secondary hover:underline">
+            <Link to="/reset-password" className="inline-flex items-center text-label-sm text-secondary hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11">
               {t('signIn.forgot')}
             </Link>
           }

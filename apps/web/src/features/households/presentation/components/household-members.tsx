@@ -34,7 +34,7 @@ export function HouseholdMembers({ onNavigate }: { onNavigate?: () => void }) {
           <li key={m.id} className="flex min-w-0 items-center gap-space-sm">
             <PartnerAvatar member={m} />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-label-md text-on-surface">
+              <span title={memberLabel(m)} className="truncate text-label-md text-on-surface">
                 {memberLabel(m)}
                 {m.userId === me.userId && <span className="text-on-surface-variant">{t('you')}</span>}
               </span>

@@ -67,7 +67,7 @@ export function CategoryManager() {
           <p className="text-body-md text-on-surface-variant">{t('manage.description')}</p>
         </div>
         <div className="flex items-center gap-space-sm">
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
+          <label className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-label-md text-on-surface-variant">
             <input
               type="checkbox"
               className="size-4 accent-secondary"

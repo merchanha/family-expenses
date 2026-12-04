@@ -54,7 +54,7 @@ export function CategoryVariation({ rows, currency, currentLabel, previousLabel 
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
             className={cn(
-              'min-h-10 rounded-full border px-space-md text-label-md',
+              'min-h-10 pointer-coarse:min-h-11 rounded-full border px-space-md text-label-md',
               filter === f.value
                 ? 'border-secondary bg-secondary-fixed text-on-secondary-fixed'
                 : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low',
@@ -116,13 +116,14 @@ export function CategoryVariation({ rows, currency, currentLabel, previousLabel 
               <li key={row.category.id} className="flex flex-col gap-space-xs py-space-sm">
                 <span className="flex items-center gap-space-sm">
                   <CategoryIcon icon={row.category.icon} color={row.category.color} className="size-8" />
-                  <span className="min-w-0 flex-1 truncate text-label-md text-on-surface">{row.category.name}</span>
+                  <span title={row.category.name} className="min-w-0 flex-1 truncate text-label-md text-on-surface">{row.category.name}</span>
                 </span>
-                <span className="flex justify-between text-body-sm text-on-surface-variant">
-                  <span>
+                {/* Each "period: amount" pair wraps as a unit, so rows stay consistent at 320–430px. */}
+                <span className="flex flex-wrap justify-between gap-x-space-md text-body-sm text-on-surface-variant">
+                  <span className="whitespace-nowrap">
                     {currentLabel}: <MoneyAmount amount={row.current} currency={currency} className="text-on-surface" />
                   </span>
-                  <span>
+                  <span className="whitespace-nowrap">
                     {previousLabel}: <MoneyAmount amount={row.previous} currency={currency} />
                   </span>
                 </span>

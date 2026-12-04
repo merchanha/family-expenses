@@ -94,7 +94,13 @@ export function CategoriesBudgetsPage() {
             {partner ? t('page.subtitleFiltered', { month: label }) : t('page.subtitle', { month: label })}
           </p>
         </div>
-        <Button variant="secondary" onClick={onCopy} disabled={copy.isPending}>
+        {/* Full width on phones; the long ES label may wrap at 320px rather than overflow (PO #66/#74). */}
+        <Button
+          variant="secondary"
+          onClick={onCopy}
+          disabled={copy.isPending}
+          className="max-sm:h-auto max-sm:min-h-11 max-sm:w-full max-sm:py-2 max-sm:text-center max-sm:whitespace-normal"
+        >
           <Copy aria-hidden="true" />
           {copy.isPending ? t('page.copying') : t('page.copy')}
         </Button>

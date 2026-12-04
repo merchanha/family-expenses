@@ -6,7 +6,7 @@ import { GOAL_NAME_MAX, GOAL_TEXT_MAX, type SavingsGoal } from '@tandem/shared';
 import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, dialogFooterSticky, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { applyServerErrors } from '@/lib/form-errors';
 import { localizedZodResolver } from '@/lib/form-resolver';
@@ -20,7 +20,7 @@ const FIELDS = ['name', 'targetAmount', 'targetDate', 'description', 'splitPartn
 
 const chip = (selected: boolean) =>
   cn(
-    'min-h-10 rounded-md px-space-sm text-label-md transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+    'min-h-10 pointer-coarse:min-h-11 rounded-md px-space-sm text-label-md transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
     selected ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
   );
 
@@ -83,7 +83,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl gap-space-lg overflow-y-auto">
+      <DialogContent className="gap-space-lg sm:max-w-xl">
         <DialogHeader className="flex-row items-start gap-space-sm text-left">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-base bg-secondary-fixed text-on-secondary-fixed">
             <PiggyBank className="size-5" aria-hidden="true" />
@@ -165,7 +165,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             <textarea
               rows={2}
               maxLength={GOAL_TEXT_MAX}
-              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full rounded-base border border-transparent bg-surface-container-low px-3 py-2 text-base text-on-surface outline-none md:text-body-md placeholder:text-on-surface-variant/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               {...form.register('description')}
             />
           </FormField>
@@ -179,7 +179,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
                 ['CUSTOM', t('form.customPercent')],
               ] as const
             ).map(([value, label]) => (
-              <label key={value} className="flex min-h-10 cursor-pointer items-center gap-2 text-body-md text-on-surface">
+              <label key={value} className="flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-body-md text-on-surface">
                 <input type="radio" value={value} className="size-4 accent-secondary" {...form.register('splitMode')} />
                 {label}
               </label>
@@ -195,7 +195,7 @@ export function GoalFormDialog({ open, goal, today, defaultSplitPartner1Percent,
             )}
           </fieldset>
 
-          <div className="-mx-space-lg -mb-space-lg flex flex-col-reverse gap-space-sm border-t border-hairline bg-surface-container-low px-space-lg py-space-md sm:flex-row sm:justify-end">
+          <div className={cn(dialogFooterSticky, 'flex flex-col-reverse gap-space-sm sm:flex-row sm:justify-end')}>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               {t('common:actions.cancel')}
             </Button>

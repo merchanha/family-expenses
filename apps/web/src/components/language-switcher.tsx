@@ -23,7 +23,7 @@ export function LanguageSwitcher({ value, onChange, disabled, className }: Langu
           disabled={disabled}
           onClick={() => language !== value && onChange(language)}
           className={cn(
-            'flex min-h-8 items-center rounded-[6px] px-space-md py-1 text-label-sm pointer-coarse:min-h-10 disabled:opacity-60',
+            'flex min-h-8 items-center rounded-[6px] px-space-md py-1 text-label-sm pointer-coarse:min-h-11 disabled:opacity-60',
             language === value ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface',
           )}
         >

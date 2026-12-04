@@ -15,7 +15,7 @@ function SliceTooltip({ active, payload, currency }: TooltipProps<number, string
   const item = active ? (payload?.[0]?.payload as { item: CategorySpend } | undefined)?.item : undefined;
   if (!item) return null;
   return (
-    <div className="rounded-md border border-hairline bg-surface-container-lowest px-space-sm py-space-xs text-body-sm shadow-level-2">
+    <div className="max-w-[220px] rounded-md border border-hairline bg-surface-container-lowest px-space-sm py-space-xs text-body-sm break-words whitespace-normal shadow-level-2">
       <p className="text-on-surface">{item.category.name}</p>
       <p className="tabular text-on-surface-variant">
         {formatMoney(item.amount, { currency })} · {formatPercent(item.sharePercent)}
@@ -34,8 +34,11 @@ export function SpendingByCategory({ items, totalExpenses, currency }: SpendingB
   const slices = items.map((item) => ({ item, value: plotValue(item.amount), color: item.category.color ?? UNCOLORED_CATEGORY }));
 
   return (
-    <div className="flex flex-col gap-space-lg">
-      <div className="relative mx-auto size-48" aria-hidden="true">
+    // PO #71: the list sits below the donut on narrow cards and beside it once the card is wide enough
+    // (a container query, so the half-width dashboard card at lg keeps the stacked layout).
+    <div className="@container flex flex-col gap-space-lg">
+      <div className="flex flex-col gap-space-lg @xl:flex-row @xl:items-start">
+      <div className="relative mx-auto size-[200px] shrink-0 md:size-56" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -53,31 +56,32 @@ export function SpendingByCategory({ items, totalExpenses, currency }: SpendingB
                 <Cell key={s.item.category.id} fill={s.color} />
               ))}
             </Pie>
-            <Tooltip content={<SliceTooltip currency={currency} />} />
+            <Tooltip allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ maxWidth: 220, zIndex: 1 }} content={<SliceTooltip currency={currency} />} />
           </PieChart>
         </ResponsiveContainer>
         {top && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-label-sm text-on-surface-variant uppercase">{t('spending.top')}</span>
-            <span className="max-w-28 truncate font-headline text-headline-sm text-on-surface">{top.category.name}</span>
+            <span title={top.category.name} className="max-w-28 truncate font-headline text-headline-sm text-on-surface">{top.category.name}</span>
             <span className="tabular text-label-sm text-on-surface-variant">{formatPercent(top.sharePercent)}</span>
           </div>
         )}
       </div>
-      <ul aria-label={t('spending.list')} className="flex flex-col divide-y divide-hairline-subtle">
+      <ul aria-label={t('spending.list')} className="flex min-w-0 flex-1 flex-col divide-y divide-hairline-subtle">
         {items.map((item) => (
           <li key={item.category.id} className="flex items-center gap-space-sm py-space-sm">
             <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: item.category.color ?? UNCOLORED_CATEGORY }} aria-hidden="true" />
             <CategoryIcon icon={item.category.icon} color={item.category.color} className="size-8 max-sm:hidden" />
-            <span className="min-w-0 flex-1 truncate text-body-md text-on-surface">
+            <span title={item.category.name} className="min-w-0 flex-1 truncate text-body-md text-on-surface">
               {item.category.name}
               {!item.category.isActive && <span className="text-on-surface-variant">{t('spending.inactive')}</span>}
             </span>
-            <span className="tabular text-body-sm text-on-surface-variant">{formatPercent(item.sharePercent)}</span>
-            <span className="tabular text-body-md text-on-surface">{formatMoney(item.amount, { currency })}</span>
+            <span className="tabular text-body-sm whitespace-nowrap text-on-surface-variant">{formatPercent(item.sharePercent)}</span>
+            <span className="tabular text-body-md whitespace-nowrap text-on-surface">{formatMoney(item.amount, { currency })}</span>
           </li>
         ))}
       </ul>
+      </div>
       <p className="text-body-sm text-on-surface-variant">
         <Trans
           t={t}

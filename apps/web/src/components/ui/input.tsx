@@ -5,6 +5,8 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
+      // Emails never start with a capital (PO #76); callers can still override.
+      autoCapitalize={type === "email" ? "none" : undefined}
       data-slot="input"
       className={cn(
         // Filled field per DESIGN.md (design/*: soft container, 44px touch target).

@@ -62,7 +62,7 @@ export function ContributionsSheet({ goal, onOpenChange, onAdd, onEdit }: Contri
   return (
     <Sheet open={!!goal} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
-        <SheetHeader className="p-space-lg">
+        <SheetHeader className="p-space-lg pr-16">
           <SheetTitle className="font-headline text-headline-sm">{t('history.title', { name: goal?.name })}</SheetTitle>
           <SheetDescription>
             {readOnly ? t('history.readOnly') : t('history.description')}

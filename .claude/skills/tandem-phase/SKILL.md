@@ -2,10 +2,10 @@
 name: tandem-phase
 description: >-
   Starts a Claude Code agent-team session for one Tandem Expenses Linear
-  milestone (P0–P7). Use when the user runs /tandem-phase with a phase like
+  milestone (P0–P8). Use when the user runs /tandem-phase with a phase like
   P0, P1, or 2, or asks to start a milestone with agent teams.
 disable-model-invocation: true
-argument-hint: P0|P1|P2|P3|P4|P5|P6|P7
+argument-hint: P0|P1|P2|P3|P4|P5|P6|P7|P8
 user-invocable: true
 ---
 
@@ -17,7 +17,7 @@ Run **exactly one** Linear milestone for Tandem Expenses using Claude Code agent
 
 Argument: `$ARGUMENTS` (also available as `$0`).
 
-Normalize to `P0`–`P7`:
+Normalize to `P0`–`P8`:
 
 | Input examples | Milestone |
 |---|---|
@@ -29,8 +29,9 @@ Normalize to `P0`–`P7`:
 | `P5`, `5` | P5 — Savings Goals |
 | `P6`, `6` | P6 — AI Insights |
 | `P7`, `7` | P7 — Internationalization (ES/EN) |
+| `P8`, `8` | P8 — Responsive Audit |
 
-If missing or invalid, ask for `P0`–`P7` and stop.
+If missing or invalid, ask for `P0`–`P8` and stop.
 
 ## 2. Project context (always)
 
@@ -113,10 +114,17 @@ Rules:
 - FE: react-i18next, es default, locale formatters, translate all screens, switcher, alerts/errors by code
 - Exit: whole app in ES and EN per person; Spanish by default
 
+### P8 — Responsive Audit
+- PO first: widths, mobile nav, tables vs cards, charts, dialogs, touch targets
+- FE: audit at 360/390/430/768/1024/1280/1440 in ES and EN (CDP device emulation), then fix shell, data views, charts, forms
+- QA: every route/dialog at every width, main flows on a phone
+- Lead: final check in real Chrome with the Claude in Chrome extension
+- Exit: no page-level horizontal scroll, nothing clipped, touch targets ≥ 44px
+
 ## 5. After finishing
 
 Report:
 1. Issues completed / still open for this milestone
 2. What QA verified
 3. Whether PO acceptance is done
-4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P7)
+4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P8)

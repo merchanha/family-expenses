@@ -88,7 +88,7 @@ export function FinancialProgressPage() {
                     aria-pressed={trendWindow === w}
                     onClick={() => setTrendWindow(w)}
                     className={cn(
-                      'min-h-10 rounded-[6px] px-space-sm text-label-sm sm:px-space-md',
+                      'min-h-10 pointer-coarse:min-h-11 rounded-[6px] px-space-sm text-label-sm sm:px-space-md',
                       trendWindow === w ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface',
                     )}
                   >

@@ -60,7 +60,7 @@ export function TransactionFilters({ state }: { state: TransactionFilterState })
               aria-pressed={state.type === o.value}
               onClick={() => state.setType(o.value)}
               className={cn(
-                'min-h-9 rounded-[6px] px-space-md text-label-md pointer-coarse:min-h-10',
+                'min-h-9 rounded-[6px] px-space-md text-label-md pointer-coarse:min-h-11',
                 state.type === o.value ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface',
               )}
             >
@@ -72,7 +72,7 @@ export function TransactionFilters({ state }: { state: TransactionFilterState })
           aria-label={t('filters.category')}
           value={state.categoryId ?? ''}
           onChange={(e) => state.setCategoryId(e.target.value || null)}
-          className="h-10 min-w-0 max-w-56 rounded-base border border-transparent bg-surface-container-low px-3 text-body-md text-on-surface outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="h-10 min-w-0 max-w-56 rounded-base pointer-coarse:h-11 border border-transparent bg-surface-container-low px-3 text-base text-on-surface outline-none md:text-body-md focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <option value="">{t('filters.allCategories')}</option>
           {categories.data?.items.map((c) => (

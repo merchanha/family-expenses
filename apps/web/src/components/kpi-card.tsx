@@ -20,17 +20,18 @@ export function KpiCard({ label, icon: Icon, value, valueTitle, footer, badge, c
   return (
     <section
       aria-label={label}
-      className={cn('flex min-w-0 flex-col gap-space-sm rounded-lg border border-hairline bg-surface-container-lowest p-space-lg shadow-level-1', className)}
+      className={cn('@container flex min-w-0 flex-col gap-space-sm rounded-lg border border-hairline bg-surface-container-lowest p-space-lg shadow-level-1', className)}
     >
-      <div className="flex items-start justify-between gap-space-sm">
-        <h3 className="flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant uppercase">
+      <div className="flex flex-wrap items-start justify-between gap-x-space-sm gap-y-1">
+        <h3 className="flex min-w-0 items-center gap-1.5 font-body text-label-sm text-on-surface-variant uppercase">
           <Icon className="size-4" aria-hidden="true" />
           {label}
         </h3>
         {badge}
       </div>
-      {/* ARS totals run to 8+ digits: wrap rather than ellipsize so the number is always readable. */}
-      <div title={valueTitle} className="min-w-0 font-headline text-stat-lg-mobile break-words text-on-surface xl:text-stat-lg">
+      {/* Amounts never wrap mid-number or truncate (PO #74): the size follows the card's width instead,
+          so `$ 99.999.999,99` fits from a 1-column phone card to a 3-column desktop row. */}
+      <div title={valueTitle} className="min-w-0 font-headline text-stat-md whitespace-nowrap text-on-surface @[15rem]:text-stat-lg-mobile @[24rem]:text-stat-lg">
         {value}
       </div>
       {footer && <div className="text-body-sm text-on-surface-variant">{footer}</div>}

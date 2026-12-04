@@ -6,7 +6,7 @@ import {
   type TransactionType,
   type UpdateTransactionInput,
 } from '@tandem/shared';
-import { normalizeMoneyInput } from '@/lib/money';
+import { normalizeMoneyInput, toMoneyInput } from '@/lib/money';
 import { SHARED_PAYER } from '@/features/transactions/domain/transaction-display';
 
 const optionalText = (max: number) =>
@@ -48,7 +48,7 @@ export function emptyFormValues(
 export function toFormValues(tx: Transaction): TransactionFormValues {
   return {
     type: tx.type,
-    amount: tx.amount,
+    amount: toMoneyInput(tx.amount),
     description: tx.description,
     categoryId: tx.category.id,
     transactionDate: tx.transactionDate,

@@ -1,5 +1,5 @@
 import { budgetSplitPercentSchema, positiveMoneyStringSchema, z } from '@tandem/shared';
-import { normalizeMoneyInput } from '@/lib/money';
+import { normalizeMoneyInput, toMoneyInput } from '@/lib/money';
 
 /**
  * Envelope edit form (decision #19): monthly amount (> 0, typed input normalised for the active language, kept a string)
@@ -33,7 +33,7 @@ export type BudgetFormOutput = z.output<typeof budgetFormSchema>;
 
 export function budgetFormDefaults(budget: { amount: string; splitPartner1Percent: number | null } | null): BudgetFormValues {
   return {
-    amount: budget?.amount ?? '',
+    amount: budget ? toMoneyInput(budget.amount) : '',
     splitMode: budget?.splitPartner1Percent == null ? 'DEFAULT' : 'CUSTOM',
     splitPartner1Percent: budget?.splitPartner1Percent == null ? '' : String(budget.splitPartner1Percent),
   };

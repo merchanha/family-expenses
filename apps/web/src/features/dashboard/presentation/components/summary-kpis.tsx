@@ -75,7 +75,7 @@ export function SummaryKpis({ summary }: { summary: PeriodSummaryResponse }) {
                 <dd className="tabular text-on-surface">{formatPercent(summary.savingsRate)}</dd>
               </div>
             </dl>
-            <Link to="/goals" className="inline-flex min-h-10 items-center gap-1 self-start text-label-md text-secondary hover:underline">
+            <Link to="/goals" className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1 self-start text-label-md text-secondary hover:underline">
               {t('kpis.viewGoals')}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
