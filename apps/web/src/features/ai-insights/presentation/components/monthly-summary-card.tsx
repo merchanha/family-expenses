@@ -99,7 +99,8 @@ export function MonthlySummaryCard({
         <EmptyState
           icon={Sparkles}
           title={t('summary.empty', { month: monthLabel })}
-          description={t('summary.emptyHint')}
+          // When Generate is blocked (future month, cap, outage) the reason is shown above; don't invite generating (FOR-142).
+          description={blockedReason ? t('summary.emptyHintBlocked') : t('summary.emptyHint')}
         />
       ) : (
         <div className="flex flex-col gap-space-md" aria-busy={isGenerating}>

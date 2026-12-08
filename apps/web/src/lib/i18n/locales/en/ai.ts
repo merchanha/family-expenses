@@ -58,6 +58,7 @@ export const ai: Messages<typeof es> = {
     loadError: "Couldn't load the summary",
     empty: 'No summary for {{month}} yet',
     emptyHint: "Generate one when you're ready. Co-pilot only reads your recorded data; it never changes anything.",
+    emptyHintBlocked: 'Co-pilot only reads your recorded data; it never changes anything.',
     highlights: 'Highlights',
   },
   chat: {

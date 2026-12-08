@@ -52,6 +52,19 @@ describe('Categories & Budgets page: category management', () => {
     expect(requestBody(fetchMock, 'POST /api/categories')).toEqual({ name: 'Kids', type: 'EXPENSE', icon: 'school', color: '#4b41e1' });
   });
 
+  it('refreshes the envelopes after a category is created, so its envelope appears without a reload (FOR-141)', async () => {
+    const fetchMock = api({ 'POST /api/categories': () => jsonResponse(category({ id: 'c7', name: 'Kids' }), 201) });
+    renderRoute('/categories');
+    await userEvent.click(await screen.findByRole('button', { name: 'New category' }));
+    await waitFor(() => expect(requestUrls(fetchMock, 'GET /api/budgets/utilization').length).toBeGreaterThan(0));
+    const before = requestUrls(fetchMock, 'GET /api/budgets/utilization').length;
+    const dialog = await screen.findByRole('dialog', { name: 'New category' });
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Kids');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create category' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(requestUrls(fetchMock, 'GET /api/budgets/utilization').length).toBeGreaterThan(before));
+  });
+
   it('shows a duplicate name (409) on the name field', async () => {
     api({
       'POST /api/categories': () =>

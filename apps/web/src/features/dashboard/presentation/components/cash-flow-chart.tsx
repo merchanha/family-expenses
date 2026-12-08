@@ -1,6 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import type { CashFlowPoint } from '@tandem/shared';
 import { Trans, useTranslation } from 'react-i18next';
+import { moneyAxisWidth } from '@/lib/chart-axis';
 import { formatMoney, formatMoneyCompact } from '@/lib/money';
 import { plotValue, shortDayLabel } from '@/features/dashboard/domain/chart-display';
 
@@ -46,6 +47,7 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
     point: p,
   }));
   const last = points.at(-1);
+  const axisWidth = moneyAxisWidth(points.flatMap((p) => [p.cumulativeIncome, p.cumulativeExpenses]), currency);
   const { t } = useTranslation('dashboard');
 
   return (
@@ -69,7 +71,7 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
               tick={{ fontSize: 12, fill: 'var(--on-surface-variant)' }}
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={axisWidth}
               tickCount={4}
             />
             <Tooltip allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ maxWidth: 220, zIndex: 1 }} content={<CashFlowTooltip currency={currency} />} cursor={{ stroke: 'var(--outline)', strokeDasharray: '3 3' }} />
