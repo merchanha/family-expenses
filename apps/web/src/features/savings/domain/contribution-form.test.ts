@@ -27,7 +27,7 @@ describe('contributionFormDefaults', () => {
   it('defaults to today and me, or prefills an existing contribution', () => {
     expect(contributionFormDefaults(null, TODAY, 'u1')).toEqual({ amount: '', contributionDate: TODAY, contributorId: 'u1', notes: '' });
     expect(contributionFormDefaults(contribution(), TODAY, 'u2')).toEqual({
-      amount: '125000.00',
+      amount: '125000,00',
       contributionDate: '2026-11-10',
       contributorId: 'u1',
       notes: 'November bonus',

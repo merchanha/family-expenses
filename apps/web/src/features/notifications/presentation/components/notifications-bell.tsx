@@ -12,7 +12,7 @@ export function NotificationsBell({ className }: { className?: string }) {
       to="/notifications"
       title={t('bell')}
       className={cn(
-        'relative inline-flex size-10 shrink-0 items-center justify-center rounded-base text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+        'relative inline-flex size-10 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-base text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         className,
       )}
     >

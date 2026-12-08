@@ -61,6 +61,17 @@ export function normalizeMoneyInput(raw: string, locale: string = currentLocaleT
 }
 
 /**
+ * Pre-fill a money input from a wire decimal string ("4400369.82") in the way the person types it
+ * in the active language (PO #64/#76): es → "4400369,82" (the decimal keypad on an ES phone types a
+ * comma), en → "4400369.82". No thousands separators. String-only, round-trips through
+ * `normalizeMoneyInput`; anything that isn't a wire decimal is returned unchanged.
+ */
+export function toMoneyInput(amount: string, locale: string = currentLocaleTag()): string {
+  if (!SIGNED_DECIMAL.test(amount) || !locale.startsWith('es')) return amount;
+  return amount.replace('.', ',');
+}
+
+/**
  * Format an API percentage string ("82.50", "-12.3") as "82,50 %" (es-AR) or "82.50%" (en-US).
  * `null` means "not available" (zero denominator) — never shown as 0%, NaN or Infinity.
  */

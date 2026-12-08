@@ -19,7 +19,7 @@ import { AuthCard } from '@/features/auth/presentation/components/auth-card';
 function BackToSignIn() {
   const { t } = useTranslation(['auth', 'common']);
   return (
-    <Link to="/sign-in" className="inline-flex items-center gap-1.5 text-label-md text-on-surface-variant hover:text-on-surface">
+    <Link to="/sign-in" className="inline-flex items-center gap-1.5 text-label-md pointer-coarse:min-h-11 text-on-surface-variant hover:text-on-surface">
       <ArrowLeft className="size-4" aria-hidden="true" />
       {t('reset.back')}
     </Link>

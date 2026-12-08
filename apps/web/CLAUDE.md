@@ -228,7 +228,7 @@ Rules:
   - Mobile-first. The sidebar becomes a `Sheet` below `lg`.
   - No horizontal page scroll at 360px.
   - Tables become stacked rows or cards on small screens.
-  - Touch targets are at least 40px.
+  - Touch targets are at least 44px on touch layouts (P8 decision #72).
 
 ## 18. Testing (Vitest + React Testing Library)
 

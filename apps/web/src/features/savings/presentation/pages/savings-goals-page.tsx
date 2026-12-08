@@ -28,7 +28,7 @@ const GRID = 'grid gap-gutter sm:grid-cols-2 xl:grid-cols-3';
 function PageSkeleton() {
   return (
     <>
-      <div className="grid gap-gutter sm:grid-cols-3">
+      <div className="grid gap-gutter md:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <KpiCardSkeleton key={i} />
         ))}
@@ -158,7 +158,7 @@ export function SavingsGoalsPage() {
       ) : (
         <>
           {summary && (
-            <div className="grid gap-gutter sm:grid-cols-3">
+            <div className="grid gap-gutter md:grid-cols-2 xl:grid-cols-3">
               <KpiCard
                 label={t('page.totalSaved')}
                 icon={PiggyBank}

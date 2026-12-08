@@ -21,7 +21,7 @@ export function NotificationFilterChips({ value, onChange }: NotificationFilterC
           aria-pressed={value === f}
           onClick={() => onChange(f)}
           className={cn(
-            'min-h-10 rounded-full border px-space-md text-label-md',
+            'min-h-10 pointer-coarse:min-h-11 rounded-full border px-space-md text-label-md',
             value === f
               ? 'border-secondary bg-secondary-fixed text-on-secondary-fixed'
               : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low',

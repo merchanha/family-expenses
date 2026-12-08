@@ -26,7 +26,7 @@ export function NewExpenseButton({ onOpen }: { onOpen?: () => void }) {
         <CirclePlus className="size-5" aria-hidden="true" />
         {t('nav.newExpense')}
       </span>
-      <kbd className="rounded-sm bg-on-primary/15 px-1.5 py-0.5 font-body text-label-sm text-on-primary/80" aria-hidden="true">
+      <kbd className="hidden rounded-sm lg:inline bg-on-primary/15 px-1.5 py-0.5 font-body text-label-sm text-on-primary/80" aria-hidden="true">
         {shortcut}
       </kbd>
     </button>

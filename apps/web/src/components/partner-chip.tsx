@@ -35,7 +35,7 @@ export function PartnerChip({ person, role, className }: PartnerChipProps) {
     >
       <span className={cn('size-1.5 shrink-0 rounded-full', styles ? styles.dot : 'bg-on-surface-variant')} aria-hidden="true" />
       {role && <span className="sr-only">{role}: </span>}
-      <span className="truncate">{label}</span>
+      <span title={label} className="truncate">{label}</span>
     </span>
   );
 }

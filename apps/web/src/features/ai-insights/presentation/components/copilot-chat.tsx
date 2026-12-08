@@ -122,7 +122,7 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
       {messages.length === 0 && (
         <div className="flex flex-wrap gap-space-sm" role="group" aria-label={t('chat.suggested')}>
           {starterQuestions().map((q) => (
-            <Button key={q} variant="secondary" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left" disabled={blocked || isPending} onClick={() => void ask(q)}>
+            <Button key={q} variant="secondary" size="sm" className="h-auto min-h-8 pointer-coarse:min-h-11 max-w-full whitespace-normal text-left" disabled={blocked || isPending} onClick={() => void ask(q)}>
               {q}
             </Button>
           ))}
@@ -139,6 +139,7 @@ export function CopilotChat({ monthLabel, messages, onSend, onClear, isPending, 
         </label>
         <div className="flex items-end gap-space-sm">
           <textarea
+            enterKeyHint="send"
             id={inputId}
             rows={2}
             value={question}

@@ -22,8 +22,9 @@ export function CategoryList({ categories, onEdit, onRemove, onReactivate, react
         <li key={c.id} className="flex items-center gap-space-md px-space-md py-space-sm">
           <CategoryIcon icon={c.icon} color={c.color} className={c.isActive ? undefined : 'opacity-50'} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="flex items-center gap-space-sm">
-              <span className="truncate text-label-md text-on-surface">{c.name}</span>
+            {/* The name gets the line; badges wrap below it when there's no room (PO #74). */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-space-sm gap-y-1">
+              <span title={c.name} className="max-w-full min-w-0 truncate text-label-md text-on-surface">{c.name}</span>
               {c.isDefault && <Badge variant="secondary" className="bg-surface-container text-on-surface-variant">{t('badgeDefault')}</Badge>}
               {!c.isActive && <Badge variant="outline">{t('badgeInactive')}</Badge>}
             </span>

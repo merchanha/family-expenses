@@ -27,12 +27,20 @@ describe('budgetFormSchema', () => {
     expect(budgetFormSchema.safeParse({ amount: '100', splitMode: 'CUSTOM', splitPartner1Percent: split }).success).toBe(false);
   });
 
-  it('prefills from an existing budget', () => {
+  it('prefills from an existing budget, with the decimal comma people type in Spanish (PO #64/#76)', () => {
     expect(budgetFormDefaults({ amount: '800.00', splitPartner1Percent: 60 })).toEqual({
-      amount: '800.00',
+      amount: '800,00',
       splitMode: 'CUSTOM',
       splitPartner1Percent: '60',
     });
     expect(budgetFormDefaults(null)).toEqual({ amount: '', splitMode: 'DEFAULT', splitPartner1Percent: '' });
+  });
+
+  it('round-trips the Spanish pre-fill back to the same wire amount, and keeps the dot in English', async () => {
+    const prefill = budgetFormDefaults({ amount: '4400369.82', splitPartner1Percent: null });
+    expect(prefill.amount).toBe('4400369,82');
+    expect(budgetFormSchema.parse(prefill).amount).toBe('4400369.82');
+    await setTestLanguage('en');
+    expect(budgetFormDefaults({ amount: '4400369.82', splitPartner1Percent: null }).amount).toBe('4400369.82');
   });
 });

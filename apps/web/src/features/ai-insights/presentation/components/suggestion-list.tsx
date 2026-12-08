@@ -32,7 +32,7 @@ export function SuggestionList({ suggestions, search }: SuggestionListProps) {
             <AiText text={s.rationale} className="text-on-surface-variant" />
             <Link
               to={{ pathname: display.link.to, search }}
-              className="mt-auto flex min-h-10 w-fit items-center gap-1 text-label-md text-secondary hover:underline"
+              className="mt-auto flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-label-md text-secondary hover:underline"
             >
               {display.link.label}
               <ArrowRight className="size-4" aria-hidden="true" />

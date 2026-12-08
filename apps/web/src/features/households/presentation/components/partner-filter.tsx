@@ -32,19 +32,19 @@ export function PartnerFilter() {
           key={o.slot ?? 'all'}
           type="button"
           aria-pressed={o.slot === active}
-          title={o.slot ? `${o.label} (${partnerSlotLabel(o.slot)})` : undefined}
+          title={o.slot ? `${o.label} (${partnerSlotLabel(o.slot)})` : o.label}
           onClick={() => setActive(o.slot)}
           className={cn(
-            'flex min-h-8 items-center gap-1.5 rounded-[6px] pointer-coarse:min-h-10 px-space-sm py-1 text-label-sm sm:px-space-md',
+            'flex min-h-8 items-center justify-center gap-1.5 rounded-[6px] px-space-sm py-1 text-label-sm whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:min-w-11 xl:px-space-md',
             o.slot === active
               ? 'bg-surface-container-lowest text-on-surface shadow-sm'
               : 'text-on-surface-variant hover:text-on-surface',
           )}
         >
           {o.slot && <span className={cn('size-1.5 rounded-full', DOT[o.slot])} aria-hidden="true" />}
-          {/* Short labels below sm keep the header within a 360–390px viewport. */}
-          <span className="sm:hidden" aria-hidden="true">{o.short}</span>
-          <span className="max-w-32 truncate max-sm:sr-only">{o.label}</span>
+          {/* Short labels below xl keep the header on one row (PO #68/#69); the full name stays for screen readers and in `title`. */}
+          <span className="xl:hidden" aria-hidden="true">{o.short}</span>
+          <span className="max-w-28 truncate max-xl:sr-only">{o.label}</span>
         </button>
       ))}
     </div>

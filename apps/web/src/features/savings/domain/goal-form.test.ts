@@ -37,4 +37,12 @@ describe('goalFormDefaults', () => {
     expect(goalFormDefaults(savingsGoal({ splitPartner1Percent: 65 }))).toMatchObject({ splitMode: 'CUSTOM', splitPartner1Percent: '65' });
     expect(goalFormDefaults(savingsGoal({ description: null, targetDate: null }))).toMatchObject({ description: '', targetDate: '', splitMode: 'DEFAULT' });
   });
+
+  it('pre-fills the target with a decimal comma in Spanish and a dot in English', async () => {
+    const prefill = goalFormDefaults(savingsGoal({ targetAmount: '98765432.10' }));
+    expect(prefill.targetAmount).toBe('98765432,10');
+    expect(goalFormSchema.parse(prefill).targetAmount).toBe('98765432.10');
+    await setTestLanguage('en');
+    expect(goalFormDefaults(savingsGoal({ targetAmount: '98765432.10' })).targetAmount).toBe('98765432.10');
+  });
 });

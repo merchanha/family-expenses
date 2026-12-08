@@ -84,6 +84,19 @@ describe('App shell', () => {
     expect(screen.queryByText('Partner 2')).not.toBeInTheDocument();
   });
 
+  it('offers a floating New Expense pill below lg that opens the transaction dialog (PO #68)', async () => {
+    signedIn();
+    renderRoute('/settings');
+    await screen.findByRole('heading', { level: 1, name: 'Settings & Household' });
+    const buttons = screen.getAllByRole('button', { name: 'New Expense' });
+    // The sidebar CTA carries the ⌘K shortcut and shows at lg+; the pill is the one hidden at lg+.
+    const pill = buttons.find((b) => b.className.includes('lg:hidden') && b.className.includes('fixed'));
+    expect(pill).toBeDefined();
+    expect(pill).not.toHaveAttribute('aria-keyshortcuts');
+    await userEvent.click(pill!);
+    expect(await screen.findByRole('dialog', { name: 'Add Transaction' })).toBeInTheDocument();
+  });
+
   it('redirects / to /dashboard', async () => {
     signedIn();
     renderRoute('/');

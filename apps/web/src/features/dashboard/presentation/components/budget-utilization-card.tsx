@@ -25,7 +25,7 @@ export function BudgetUtilizationCard({ data, search }: BudgetUtilizationCardPro
         action={
           <Link
             to={{ pathname: '/categories', search }}
-            className="inline-flex min-h-10 items-center rounded-base bg-primary px-4 text-label-md text-primary-foreground hover:bg-primary-container"
+            className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center rounded-base bg-primary px-4 text-label-md text-primary-foreground hover:bg-primary-container"
           >
             {t('budget.set')}
           </Link>
@@ -41,21 +41,22 @@ export function BudgetUtilizationCard({ data, search }: BudgetUtilizationCardPro
         <BudgetStatusBadge status={summary.status} />
       </div>
       <UtilizationBar utilization={summary.consumedPercent} status={summary.status} className="h-3" />
-      <dl className="grid grid-cols-2 gap-space-sm text-body-sm">
+      {/* Wraps instead of a fixed 2-column grid: the side rail is narrow at lg and amounts never truncate (PO #74). */}
+      <dl className="flex flex-wrap gap-x-space-lg gap-y-space-sm text-body-sm">
         <div>
           <dt className="text-on-surface-variant">{t('budget.spent')}</dt>
-          <dd className="tabular text-on-surface">{formatMoney(summary.consumed, { currency })}</dd>
+          <dd className="tabular whitespace-nowrap text-on-surface">{formatMoney(summary.consumed, { currency })}</dd>
         </div>
         <div>
           <dt className="text-on-surface-variant">{t('budget.budgeted')}</dt>
-          <dd className="tabular text-on-surface">{formatMoney(summary.monthlyAllocation, { currency })}</dd>
+          <dd className="tabular whitespace-nowrap text-on-surface">{formatMoney(summary.monthlyAllocation, { currency })}</dd>
         </div>
-        <div className="col-span-2">
+        <div className="basis-full">
           <dt className="text-on-surface-variant">{t('budget.remaining')}</dt>
-          <dd className="tabular text-on-surface">{formatMoney(summary.remaining, { currency })}</dd>
+          <dd className="tabular whitespace-nowrap text-on-surface">{formatMoney(summary.remaining, { currency })}</dd>
         </div>
       </dl>
-      <Link to={{ pathname: '/categories', search }} className="self-start text-label-md text-secondary hover:underline">
+      <Link to={{ pathname: '/categories', search }} className="inline-flex min-h-10 items-center self-start text-label-md text-secondary hover:underline pointer-coarse:min-h-11">
         {t('budget.see')}
       </Link>
     </div>

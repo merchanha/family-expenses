@@ -26,7 +26,7 @@ function CashFlowTooltip({ active, payload, currency }: TooltipProps<number, str
   const row = active ? (payload?.[0]?.payload as Row | undefined) : undefined;
   if (!row) return null;
   return (
-    <div className="rounded-md border border-hairline bg-surface-container-lowest px-space-sm py-space-xs text-body-sm shadow-level-2">
+    <div className="max-w-[220px] rounded-md border border-hairline bg-surface-container-lowest px-space-sm py-space-xs text-body-sm break-words whitespace-normal shadow-level-2">
       <p className="text-label-sm text-on-surface-variant">{shortDayLabel(row.date)}</p>
       <p className="tabular text-on-surface">{t('cashFlow.tooltipIncome', { amount: formatMoney(row.point.cumulativeIncome, { currency }) })}</p>
       <p className="tabular text-on-surface">{t('cashFlow.tooltipExpenses', { amount: formatMoney(row.point.cumulativeExpenses, { currency }) })}</p>
@@ -50,15 +50,8 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
 
   return (
     <figure className="flex flex-col gap-space-sm">
-      <ul className="flex flex-wrap gap-space-md text-label-sm text-on-surface-variant" aria-label={t('cashFlow.legend')}>
-        {SERIES.map((s) => (
-          <li key={s.key} className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
-            {t(`cashFlow.${s.key}`)}
-          </li>
-        ))}
-      </ul>
-      <div className="h-64 w-full" aria-hidden="true">
+      {/* PO #71: fixed parent height (220 / 280px), never `aspect` alone. */}
+      <div className="h-[220px] w-full md:h-[280px]" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--hairline)" />
@@ -68,16 +61,18 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
               tick={{ fontSize: 12, fill: 'var(--on-surface-variant)' }}
               tickLine={false}
               axisLine={{ stroke: 'var(--outline-variant)' }}
-              minTickGap={24}
+              interval="preserveStartEnd"
+              minTickGap={16}
             />
             <YAxis
               tickFormatter={(v: number) => formatMoneyCompact(String(v), { currency })}
               tick={{ fontSize: 12, fill: 'var(--on-surface-variant)' }}
               tickLine={false}
               axisLine={false}
-              width={72}
+              width={56}
+              tickCount={4}
             />
-            <Tooltip content={<CashFlowTooltip currency={currency} />} cursor={{ stroke: 'var(--outline)', strokeDasharray: '3 3' }} />
+            <Tooltip allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ maxWidth: 220, zIndex: 1 }} content={<CashFlowTooltip currency={currency} />} cursor={{ stroke: 'var(--outline)', strokeDasharray: '3 3' }} />
             {SERIES.map((s) => (
               <Area
                 key={s.key}
@@ -96,6 +91,15 @@ export function CashFlowChart({ points, currency }: CashFlowChartProps) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      {/* Legend below the plot, wrapping (PO #71). */}
+      <ul className="flex flex-wrap gap-space-md text-label-sm text-on-surface-variant" aria-label={t('cashFlow.legend')}>
+        {SERIES.map((s) => (
+          <li key={s.key} className="flex items-center gap-1.5">
+            <span className="h-0.5 w-4 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
+            {t(`cashFlow.${s.key}`)}
+          </li>
+        ))}
+      </ul>
       {last && (
         <figcaption className="text-body-sm text-on-surface-variant">
           <Trans

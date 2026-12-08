@@ -46,7 +46,7 @@ export function AiNudgeBanner({ month, search }: AiNudgeBannerProps) {
         </div>
         <Link
           to={{ pathname: '/insights', search }}
-          className="flex min-h-10 w-fit shrink-0 items-center gap-1 text-label-md text-secondary hover:underline"
+          className="flex min-h-10 pointer-coarse:min-h-11 w-fit shrink-0 items-center gap-1 text-label-md text-secondary hover:underline"
         >
           {t('nudge.view')}
           <ArrowRight className="size-4" aria-hidden="true" />

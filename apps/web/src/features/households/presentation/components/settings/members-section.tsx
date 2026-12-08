@@ -104,11 +104,11 @@ export function MembersSection({ data }: { data: CurrentHouseholdResponse }) {
           <li key={m.id} className="flex min-w-0 items-center gap-space-md">
             <PartnerAvatar member={m} className="size-10" />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-label-md text-on-surface">
+              <span title={memberLabel(m)} className="truncate text-label-md text-on-surface">
                 {memberLabel(m)}
                 {m.userId === me.userId && <span className="text-on-surface-variant">{t('you')}</span>}
               </span>
-              <span className="truncate text-body-sm text-on-surface-variant">
+              <span title={m.email} className="truncate text-body-sm text-on-surface-variant">
                 {partnerSlotLabel(m.partnerSlot)} · {m.email}
               </span>
             </div>
