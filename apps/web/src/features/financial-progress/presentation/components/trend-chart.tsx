@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import type { TrendMonth } from '@tandem/shared';
 import { useTranslation } from 'react-i18next';
+import { moneyAxisWidth } from '@/lib/chart-axis';
 import { formatMoney, formatMoneyCompact } from '@/lib/money';
 import { monthLabel, shortMonthName } from '@/lib/month';
 
@@ -55,6 +56,7 @@ export function TrendChart({ trend, currency }: TrendChartProps) {
     expenses: plot(m.expenses),
     month: m,
   }));
+  const axisWidth = moneyAxisWidth(trend.flatMap((m) => [m.income, m.expenses]), currency);
 
   return (
     <figure className="flex flex-col gap-space-sm">
@@ -69,7 +71,7 @@ export function TrendChart({ trend, currency }: TrendChartProps) {
               tick={{ fontSize: 12, fill: 'var(--on-surface-variant)' }}
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={axisWidth}
               tickCount={4}
             />
             <Tooltip allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ maxWidth: 220, zIndex: 1 }} content={<TrendTooltip currency={currency} />} cursor={{ fill: 'var(--surface-container-low)' }} />

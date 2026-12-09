@@ -55,6 +55,7 @@ export const ai = {
     loadError: 'No se pudo cargar el resumen',
     empty: 'Todavía no hay resumen de {{month}}',
     emptyHint: 'Generá uno cuando quieras. El Copiloto solo lee los datos registrados; nunca cambia nada.',
+    emptyHintBlocked: 'El Copiloto solo lee los datos registrados; nunca cambia nada.',
     highlights: 'Puntos destacados',
   },
   chat: {

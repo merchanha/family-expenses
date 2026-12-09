@@ -71,6 +71,17 @@ describe('AI Insights page', () => {
     expectNoActionButtons();
   });
 
+  it('future month: Generate is disabled and the empty state does not invite generating (FOR-142)', async () => {
+    api();
+    const now = currentMonth();
+    const next = now.month === 12 ? { year: now.year + 1, month: 1 } : { year: now.year, month: now.month + 1 };
+    renderRoute(`/insights?month=${next.year}-${String(next.month).padStart(2, '0')}`);
+    expect(await screen.findByText(/No summary for .* yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate summary' })).toBeDisabled();
+    expect(screen.getByText('Summaries are available for the current month and earlier.')).toBeInTheDocument();
+    expect(screen.queryByText(/Generate one when you're ready/)).not.toBeInTheDocument();
+  });
+
   it('generates a summary on demand and shows highlights and suggestions with navigation links only', async () => {
     const now = currentMonth();
     const fetchMock = api({ [GENERATE]: () => jsonResponse({ summary: aiMonthlySummary({ year: now.year, month: now.month, generatedAt: new Date().toISOString() }) }) });
