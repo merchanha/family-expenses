@@ -27,14 +27,14 @@ import { UpdateProfileUseCase } from './update-profile.use-case';
 
 const DAY = 86_400_000;
 
-function setup() {
+function setup(graceSeconds = 30) {
   const clock = new FixedClock();
   const users = new InMemoryUserRepository();
   const refreshTokens = new InMemoryRefreshTokenRepository();
   const resetTokens = new InMemoryPasswordResetTokenRepository(users, refreshTokens);
   const hasher = new FakePasswordHasher();
   const mail = new RecordingMailService();
-  const settings = new AuthSettings(30, 30, 'http://web.test');
+  const settings = new AuthSettings(30, 30, 'http://web.test', graceSeconds);
   const sessions = new SessionIssuer(refreshTokens, new FakeAccessTokens(), settings, clock);
   return {
     clock,
@@ -44,7 +44,7 @@ function setup() {
     mail,
     register: new RegisterUseCase(users, hasher, sessions),
     login: new LoginUseCase(users, hasher, sessions),
-    refresh: new RefreshSessionUseCase(refreshTokens, sessions, clock),
+    refresh: new RefreshSessionUseCase(refreshTokens, sessions, settings, clock),
     logout: new LogoutUseCase(refreshTokens, clock),
     requestReset: new RequestPasswordResetUseCase(users, resetTokens, mail, settings, clock),
     resetPassword: new ResetPasswordUseCase(resetTokens, hasher, clock),
@@ -121,6 +121,7 @@ describe('RefreshSessionUseCase', () => {
     const t = setup();
     const s1 = await t.register.execute(ana);
     const s2 = await t.refresh.execute(s1.refreshToken);
+    t.clock.advance(31_000); // outside the grace window (#86)
     await expect(t.refresh.execute(s1.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
     // The legit newest token is now dead too.
     await expect(t.refresh.execute(s2.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
@@ -132,8 +133,91 @@ describe('RefreshSessionUseCase', () => {
     const phone = await t.register.execute(ana);
     const laptop = await t.login.execute({ email: ana.email, password: ana.password });
     await t.refresh.execute(phone.refreshToken);
+    t.clock.advance(31_000);
     await expect(t.refresh.execute(phone.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
     await expect(t.refresh.execute(laptop.refreshToken)).resolves.toMatchObject({ userId: laptop.userId });
+  });
+
+  describe('grace window for a lost refresh response (#86, FOR-151)', () => {
+    const active = (t: ReturnType<typeof setup>) => t.refreshTokens.rows.filter((r) => !r.revokedAt);
+
+    it('accepts the immediately-previous token once within the window: revokes the unused successor, issues a fresh one', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      const lost = await t.refresh.execute(p.refreshToken); // response never reached the browser
+      t.clock.advance(29_000);
+      const retry = await t.refresh.execute(p.refreshToken);
+      expect(retry.refreshToken).not.toBe(lost.refreshToken);
+      const lostRow = await t.refreshTokens.findByHash(hashToken(lost.refreshToken));
+      const retryRow = await t.refreshTokens.findByHash(hashToken(retry.refreshToken));
+      expect(lostRow?.revokedAt).not.toBeNull();
+      expect(lostRow?.replacedById).toBe(retryRow?.id);
+      expect(active(t).map((r) => r.id)).toEqual([retryRow?.id]);
+      // The session goes on normally.
+      await expect(t.refresh.execute(retry.refreshToken)).resolves.toMatchObject({ userId: p.userId });
+    });
+
+    it('treats a second grace use of the same token as reuse', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      await t.refresh.execute(p.refreshToken);
+      const retry = await t.refresh.execute(p.refreshToken);
+      await expect(t.refresh.execute(p.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      await expect(t.refresh.execute(retry.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
+
+    it('is reuse once the successor has been used (the browser did get it)', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      const s = await t.refresh.execute(p.refreshToken);
+      await t.refresh.execute(s.refreshToken);
+      await expect(t.refresh.execute(p.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
+
+    it('is reuse for tokens older than the immediately-previous one', async () => {
+      const t = setup();
+      const g = await t.register.execute(ana);
+      const p = await t.refresh.execute(g.refreshToken);
+      await t.refresh.execute(p.refreshToken);
+      await expect(t.refresh.execute(g.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
+
+    it('is reuse after the window, exactly at the boundary + 1s', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      await t.refresh.execute(p.refreshToken);
+      t.clock.advance(30_001);
+      await expect(t.refresh.execute(p.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
+
+    it('never revives a family that was logged out', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      const s = await t.refresh.execute(p.refreshToken);
+      await t.logout.execute(s.refreshToken);
+      await expect(t.refresh.execute(p.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
+
+    it('a lost race on the same token takes the grace path instead of revoking the family', async () => {
+      const t = setup();
+      const p = await t.register.execute(ana);
+      const [a, b] = await Promise.all([t.refresh.execute(p.refreshToken), t.refresh.execute(p.refreshToken)]);
+      expect(a.refreshToken).not.toBe(b.refreshToken);
+      expect(active(t)).toHaveLength(1);
+    });
+
+    it('REFRESH_REUSE_GRACE_SECONDS=0 turns the grace off', async () => {
+      const t = setup(0);
+      const p = await t.register.execute(ana);
+      await t.refresh.execute(p.refreshToken);
+      await expect(t.refresh.execute(p.refreshToken)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(active(t)).toHaveLength(0);
+    });
   });
 
   it('rejects missing, unknown and expired tokens', async () => {

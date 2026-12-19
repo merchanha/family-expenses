@@ -174,6 +174,7 @@ Set on Render. "Blueprint" means `render.yaml` sets it; "Secret" means you enter
 | `AI_INSIGHTS_ENABLED` | — | Blueprint | `false` until the owner approves AI spend |
 | `MAIL_RELAY_TIMEOUT_MS` | — | default | `10000` |
 | `JWT_ACCESS_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES`, `INVITE_TTL_DAYS` | — | default | `900`, `30`, `30`, `7` |
+| `REFRESH_REUSE_GRACE_SECONDS` | — | default | `30` (0–300; 0 turns it off). Grace for a lost refresh response, decision #86 |
 | `AUTH_THROTTLE_LIMIT`, `AUTH_REFRESH_THROTTLE_LIMIT`, `AUTH_THROTTLE_TTL_SECONDS`, `DEFAULT_THROTTLE_LIMIT` | — | default | `10`, `120`, `60`, `300` per client IP |
 | `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_API_KEY`, `AI_DAILY_*`, `AI_MAX_OUTPUT_TOKENS`, `AI_TIMEOUT_MS` | — | — | Only when AI Insights is turned on |
 

@@ -51,6 +51,12 @@ export const envSchema = z
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    /**
+     * Decision #86 (FOR-151): within this many seconds of a rotation, the immediately-previous
+     * refresh token may be presented once more (a lost refresh response) without revoking the
+     * family. 0 turns the grace off; capped at 5 minutes.
+     */
+    REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().min(0).max(300).default(30),
     /** Refresh cookie flags. Defaults (insecure, lax) apply outside production only. */
     REFRESH_COOKIE_SECURE: booleanString.optional(),
     REFRESH_COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).optional(),
