@@ -1,4 +1,4 @@
-import type { HouseholdMemberRole, InviteStatus, PartnerSlot } from '@tandem/shared';
+import type { HouseholdMemberRole, InviteStatus, Locale, PartnerSlot } from '@tandem/shared';
 
 export interface HouseholdRecord {
   id: string;
@@ -24,6 +24,8 @@ export interface UserIdentity {
   id: string;
   name: string;
   email: string;
+  /** P7: the language emails to this user are written in. */
+  locale: Locale;
 }
 
 export interface NewMember {

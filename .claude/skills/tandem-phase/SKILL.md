@@ -2,10 +2,10 @@
 name: tandem-phase
 description: >-
   Starts a Claude Code agent-team session for one Tandem Expenses Linear
-  milestone (P0–P8). Use when the user runs /tandem-phase with a phase like
+  milestone (P0–P9). Use when the user runs /tandem-phase with a phase like
   P0, P1, or 2, or asks to start a milestone with agent teams.
 disable-model-invocation: true
-argument-hint: P0|P1|P2|P3|P4|P5|P6|P7|P8
+argument-hint: P0|P1|P2|P3|P4|P5|P6|P7|P8|P9
 user-invocable: true
 ---
 
@@ -17,7 +17,7 @@ Run **exactly one** Linear milestone for Tandem Expenses using Claude Code agent
 
 Argument: `$ARGUMENTS` (also available as `$0`).
 
-Normalize to `P0`–`P8`:
+Normalize to `P0`–`P9`:
 
 | Input examples | Milestone |
 |---|---|
@@ -30,8 +30,9 @@ Normalize to `P0`–`P8`:
 | `P6`, `6` | P6 — AI Insights |
 | `P7`, `7` | P7 — Internationalization (ES/EN) |
 | `P8`, `8` | P8 — Responsive Audit |
+| `P9`, `9` | P9 — Deploy (free tier) |
 
-If missing or invalid, ask for `P0`–`P8` and stop.
+If missing or invalid, ask for `P0`–`P9` and stop.
 
 ## 2. Project context (always)
 
@@ -121,10 +122,19 @@ Rules:
 - Lead: final check in real Chrome with the Claude in Chrome extension
 - Exit: no page-level horizontal scroll, nothing clipped, touch targets ≥ 44px
 
+### P9 — Deploy (free tier)
+- Hard constraint: $0 and **no credit card on any service**. Stack: Cloudflare Pages + `/api` proxy Function, Render free web service + keep-awake cron Worker, Neon Free, Google Apps Script mail relay
+- PO first: record the deploy decisions (roadmap §11, CLAUDE.md §3/§4)
+- BE: Dockerfile + render.yaml + DB-free liveness endpoint, Neon pooled/direct URLs + migrations on start, deploy after CI, mail relay transport, required prod env, request logs, hardening
+- FE: Pages build, `/api` proxy (cookies, real client IP + proxy secret), SPA routing, `_headers`, keep-awake Worker
+- The user creates every account and secret; teammates never handle real credentials and never deploy
+- QA: everything verifiable locally (docker image, proxy via `wrangler pages dev`, relay contract); the production smoke test runs once the user has deployed
+- Exit: both partners use the production URL, emails arrive, $0 and no card
+
 ## 5. After finishing
 
 Report:
 1. Issues completed / still open for this milestone
 2. What QA verified
 3. Whether PO acceptance is done
-4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P8)
+4. Suggested next command: `/tandem-phase P{N+1}` (or stop after P9)

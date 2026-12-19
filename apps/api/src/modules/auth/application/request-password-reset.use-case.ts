@@ -26,6 +26,6 @@ export class RequestPasswordResetUseCase {
     const expiresAt = new Date(now.getTime() + this.settings.passwordResetTtlMinutes * 60_000);
     await this.resetTokens.replaceForUser({ userId: user.id, tokenHash: hashToken(raw), expiresAt }, now);
     const link = `${this.settings.webAppUrl}/reset-password?token=${encodeURIComponent(raw)}`;
-    await this.mail.sendPasswordReset({ to: user.email, name: user.name, link });
+    await this.mail.sendPasswordReset({ to: user.email, locale: user.locale, name: user.name, link });
   }
 }

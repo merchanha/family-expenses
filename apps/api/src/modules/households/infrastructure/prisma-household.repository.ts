@@ -4,6 +4,8 @@ import { seedDefaultCategories } from '../../categories';
 import type { HouseholdRecord, UserIdentity } from '../domain/household';
 import { HouseholdPatch, HouseholdRepository, MemberPatch, NewHousehold } from '../domain/household.repository';
 
+const USER_IDENTITY = { id: true, name: true, email: true, locale: true } as const;
+
 @Injectable()
 export class PrismaHouseholdRepository extends HouseholdRepository {
   constructor(private readonly prisma: PrismaService) {
@@ -50,6 +52,10 @@ export class PrismaHouseholdRepository extends HouseholdRepository {
   }
 
   findUser(userId: string): Promise<UserIdentity | null> {
-    return this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
+    return this.prisma.user.findUnique({ where: { id: userId }, select: USER_IDENTITY });
+  }
+
+  findUserByEmail(email: string): Promise<UserIdentity | null> {
+    return this.prisma.user.findUnique({ where: { email }, select: USER_IDENTITY });
   }
 }

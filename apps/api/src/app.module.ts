@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { isNotCredentialRoute } from './common/throttle';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard, isNotCredentialRoute } from './common/throttle';
 import { validateEnv, type Env } from './config/env';
 import { PrismaModule } from './prisma/prisma.module';
 import { CommonModule } from './common/common.module';
@@ -22,7 +22,8 @@ import { AiInsightsModule } from './modules/ai-insights';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
-    // In-memory, per-instance storage: acceptable for the MVP (Cloud Run may run >1 instance).
+    // In-memory, per-instance storage: correct on Render's free plan, which runs a single instance (P9).
+    // Keyed on the real client IP behind the Pages proxy (ClientIpThrottlerGuard, FOR-113).
     // Global guard: 'default' covers every route; 'auth' / 'refresh' only @CredentialThrottle() routes.
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
@@ -65,7 +66,7 @@ import { AiInsightsModule } from './modules/ai-insights';
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
   ],
 })
 export class AppModule {}

@@ -3,9 +3,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// P9 (Neon): the app uses the pooled URL; Prisma Migrate needs a direct (non-pooled) connection.
+// Locally and in CI both point at the same Docker Postgres.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum TransactionType {

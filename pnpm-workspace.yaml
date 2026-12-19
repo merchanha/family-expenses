@@ -1,3 +1,5 @@
 packages:
   - "apps/*"
   - "packages/*"
+  # Cloudflare Workers deployed on their own with wrangler (FOR-150). Built (tsc) and tested with pnpm -r.
+  - "infra/*"
