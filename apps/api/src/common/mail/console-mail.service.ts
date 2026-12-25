@@ -4,8 +4,9 @@ import type { Env } from '../../config/env';
 import { HouseholdInviteMail, MailService, PasswordResetMail } from './mail.service';
 
 /**
- * Console transport. Outside production it logs the link so devs/QA can follow flows.
- * In production it never logs links, tokens or addresses (a real provider replaces it pre-launch).
+ * Console transport (MAIL_TRANSPORT=console, the default outside production). It logs the link so
+ * devs/QA can follow flows. env.ts refuses it in production; as a second guard it never logs links,
+ * tokens or addresses there.
  */
 @Injectable()
 export class ConsoleMailService extends MailService {
@@ -19,11 +20,11 @@ export class ConsoleMailService extends MailService {
 
   async sendPasswordReset(mail: PasswordResetMail): Promise<void> {
     if (this.isProduction) return this.logger.warn('Password reset email not sent: no mail provider configured');
-    this.logger.log(`[dev mail] Password reset for ${mail.to}: ${mail.link}`);
+    this.logger.log(`[dev mail] Password reset (${mail.locale}) for ${mail.to}: ${mail.link}`);
   }
 
   async sendHouseholdInvite(mail: HouseholdInviteMail): Promise<void> {
     if (this.isProduction) return this.logger.warn('Invite email not sent: no mail provider configured');
-    this.logger.log(`[dev mail] ${mail.inviterName} invited ${mail.to} to "${mail.householdName}": ${mail.link}`);
+    this.logger.log(`[dev mail] ${mail.inviterName} invited ${mail.to} (${mail.locale}) to "${mail.householdName}": ${mail.link}`);
   }
 }

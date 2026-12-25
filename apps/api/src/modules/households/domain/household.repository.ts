@@ -29,4 +29,6 @@ export abstract class HouseholdRepository {
   /** The household the user belongs to, if any (MVP: at most one). */
   abstract findHouseholdIdOfUser(userId: string): Promise<string | null>;
   abstract findUser(userId: string): Promise<UserIdentity | null>;
+  /** Used to write an invite email in the invitee's language when they already have an account. */
+  abstract findUserByEmail(email: string): Promise<UserIdentity | null>;
 }

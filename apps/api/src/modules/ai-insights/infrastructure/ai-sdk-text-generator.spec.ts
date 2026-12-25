@@ -121,7 +121,17 @@ describe('AI model setup and env (FOR-93, #45)', () => {
       AI_MAX_OUTPUT_TOKENS: 2048,
       AI_TIMEOUT_MS: 30000,
     });
-    const prod = { NODE_ENV: 'production', REFRESH_COOKIE_SECURE: 'true', REFRESH_COOKIE_SAMESITE: 'none' };
+    // Every other production requirement satisfied (FOR-104), so only AI_PROVIDER is under test.
+    const prod = {
+      NODE_ENV: 'production',
+      REFRESH_COOKIE_SECURE: 'true',
+      REFRESH_COOKIE_SAMESITE: 'lax',
+      WEB_APP_URL: 'https://app.example.com',
+      CORS_ORIGIN: 'https://app.example.com',
+      MAIL_RELAY_URL: 'https://relay.example.com/exec',
+      MAIL_RELAY_TOKEN: 'relay-token-placeholder-0123456789abcdef',
+      PROXY_SHARED_SECRET: 'proxy-secret-placeholder-0123456789abcdef',
+    };
     expect(env(prod).AI_PROVIDER).toBe('anthropic');
     expect(() => env({ ...prod, AI_PROVIDER: 'fake' })).toThrow(/AI_PROVIDER=fake is not allowed in production/);
   });

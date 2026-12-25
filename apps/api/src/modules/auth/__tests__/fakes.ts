@@ -46,11 +46,16 @@ export class InMemoryRefreshTokenRepository extends RefreshTokenRepository {
   async findByHash(tokenHash: string) {
     return this.rows.find((r) => r.tokenHash === tokenHash) ?? null;
   }
+  async findById(rowId: string) {
+    return this.rows.find((r) => r.id === rowId) ?? null;
+  }
   async rotate(currentId: string, replacement: NewRefreshToken, at: Date) {
     const current = this.rows.find((r) => r.id === currentId);
     if (!current || current.revokedAt) return null;
+    // Atomic like the Prisma transaction: no await between the check and both writes.
+    const next: RefreshTokenRecord = { ...replacement, id: id('rt'), revokedAt: null, replacedById: null, createdAt: new Date() };
+    this.rows.push(next);
     current.revokedAt = at;
-    const next = await this.create(replacement);
     current.replacedById = next.id;
     return next;
   }

@@ -92,8 +92,17 @@ describe('CreateInviteUseCase', () => {
     expect(invite.tokenHash).toBe(hashToken(raw));
     expect(invite.expiresAt.getTime()).toBe(t.clock.now().getTime() + 7 * DAY);
     expect(t.mail.invites).toEqual([
-      { to: t.bruno.email, inviterName: 'Ana', householdName: 'Casa', link: inviteUrl },
+      { to: t.bruno.email, locale: 'ES', inviterName: 'Ana', householdName: 'Casa', link: inviteUrl },
     ]);
+  });
+
+  it("writes the invite in the invitee's language, else the inviter's (P7)", async () => {
+    const t = setup();
+    const ctx = await ownerCtx(t);
+    const dana = t.households.addUser('Dana', 'dana@test.local', 'EN');
+    await t.invite.execute(ctx, { email: dana.email });
+    await t.invite.execute(ctx, { email: 'nobody@test.local' });
+    expect(t.mail.invites.map((m) => m.locale)).toEqual(['EN', 'ES']);
   });
 
   it('replaces the previous pending invite', async () => {

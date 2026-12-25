@@ -1,4 +1,5 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import type { HealthResponse } from '@tandem/shared';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,5 +21,15 @@ export class HealthController {
     }
     res.status(dbUp ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
     return { status: dbUp ? 'ok' : 'error', db: dbUp ? 'up' : 'down', timestamp: new Date().toISOString() };
+  }
+
+  /**
+   * Liveness only (P9): never touches the database, so the keep-awake ping lets Neon scale to zero.
+   * Not throttled: the cron ping and Render's health check must never get a 429.
+   */
+  @SkipThrottle()
+  @Get('live')
+  live(): { status: 'ok' } {
+    return { status: 'ok' };
   }
 }

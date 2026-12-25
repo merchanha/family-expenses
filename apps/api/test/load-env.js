@@ -8,3 +8,5 @@ if (fs.existsSync(file)) {
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
+// schema.prisma reads DIRECT_URL (P9); locally it is the same database as DATABASE_URL.
+if (process.env.DIRECT_URL === undefined && process.env.DATABASE_URL !== undefined) process.env.DIRECT_URL = process.env.DATABASE_URL;

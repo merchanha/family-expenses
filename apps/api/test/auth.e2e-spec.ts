@@ -115,12 +115,15 @@ describe('Auth (e2e)', () => {
       const u = await registerUser(ctx, 'reuse');
       const r1 = await refresh(u.refreshToken).expect(200);
       const t2 = refreshCookieOf(r1)!;
+      // t2 was received and used, so the first token is outside any grace (#86): plain reuse.
+      const r2 = await refresh(t2).expect(200);
+      const t3 = refreshCookieOf(r2)!;
 
       const reuse = await refresh(u.refreshToken).expect(401);
       expect(reuse.body).toMatchObject({ error: 'INVALID_REFRESH_TOKEN' });
       expect(setCookieHeader(reuse)).toMatch(/tandem_rt=;/);
       // The newest legit token died with its family.
-      await refresh(t2).expect(401);
+      await refresh(t3).expect(401);
       const active = await ctx.prisma.refreshToken.count({ where: { userId: u.id, revokedAt: null } });
       expect(active).toBe(0);
     });

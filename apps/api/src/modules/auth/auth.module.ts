@@ -43,6 +43,7 @@ import { RefreshCookie } from './presentation/refresh-cookie';
           config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true }),
           config.get('PASSWORD_RESET_TTL_MINUTES', { infer: true }),
           config.get('WEB_APP_URL', { infer: true }),
+          config.get('REFRESH_REUSE_GRACE_SECONDS', { infer: true }),
         ),
     },
     { provide: UserRepository, useClass: PrismaUserRepository },

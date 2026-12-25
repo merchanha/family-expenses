@@ -19,6 +19,7 @@ export interface NewRefreshToken {
 export abstract class RefreshTokenRepository {
   abstract create(token: NewRefreshToken): Promise<RefreshTokenRecord>;
   abstract findByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  abstract findById(id: string): Promise<RefreshTokenRecord | null>;
   /**
    * Atomically revoke `currentId` (only if still active) and create its replacement.
    * Returns null when `currentId` was already revoked (concurrent reuse) — nothing is created.

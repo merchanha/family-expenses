@@ -32,4 +32,13 @@ describe('GET /api/health', () => {
     const res = await request(app.getHttpServer()).get('/api/health').expect(503);
     expect(healthResponseSchema.parse(res.body)).toMatchObject({ status: 'error', db: 'down' });
   });
+
+  it('GET /api/health/live returns 200 without touching the database (P9)', async () => {
+    prisma.$queryRaw.mockClear();
+    prisma.$queryRaw.mockRejectedValue(new Error('ECONNREFUSED'));
+    const res = await request(app.getHttpServer()).get('/api/health/live').expect(200);
+    expect(res.body).toEqual({ status: 'ok' });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    prisma.$queryRaw.mockReset();
+  });
 });

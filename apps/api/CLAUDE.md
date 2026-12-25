@@ -18,7 +18,7 @@ The API is the **single source of truth** for business rules, household authoriz
 | Auth | Own email/password + JWT (access token as Bearer; refresh strategy decided at P1 start) |
 | Money math | `Prisma.Decimal` (decimal.js) — never JS `number` |
 | Tests | Jest + ts-jest + Supertest; e2e against real Postgres |
-| Deploy | Docker container on Google Cloud Run (stateless); DB on Supabase PostgreSQL |
+| Deploy | Docker container on Render's free web service (stateless, one instance); DB on Neon Postgres (pooled `DATABASE_URL`, direct `DIRECT_URL` for migrations) |
 
 Local: `PORT=3001`, `DATABASE_URL=postgresql://tandem:tandem@localhost:5433/tandem`, global prefix `/api`, CORS limited to `CORS_ORIGIN`.
 
@@ -150,7 +150,7 @@ Feature modules, as listed in the root file: `auth`, `households`, `categories`,
 - Create with `pnpm --filter @tandem/api exec prisma migrate dev --name <snake_case_description>`.
 - Migrations are committed. **Never edit or delete an applied migration.** Write a new one instead.
 - **Never** run `prisma migrate reset`, `db push --force-reset` or any destructive SQL against a database you didn't create for the task. Ask first.
-- Deploy with `prisma migrate deploy` (Cloud Run start-up job or CI step), never `migrate dev`.
+- Deploy with `prisma migrate deploy` in the container start command (Render's free plan has no pre-deploy step), never `migrate dev`.
 - `postinstall` runs `prisma generate`.
 
 ### Transaction management
@@ -184,11 +184,11 @@ Feature modules, as listed in the root file: `auth`, `households`, `categories`,
   - Password reset tokens are random, single-use and stored hashed, with a short expiry.
 - **Tokens:**
   - **Access token:** a short-lived JWT (around 15 minutes), signed with `JWT_ACCESS_SECRET`. Claims: `sub` (userId), `hid` (householdId, when the user has one), `iat` and `exp`. Keep the payload minimal.
-  - **Refresh token:** signed with `JWT_REFRESH_SECRET`. Storage and transport (httpOnly cookie with rotation, or another option) are decided at P1 start. If rotation is chosen, store a hash of each refresh token in the DB so it can be revoked. The API remains stateless apart from the DB.
+  - **Refresh token:** an opaque random value in an httpOnly cookie with rotation (roadmap #5). Only its hash is stored in the DB, so it can be revoked. Behind the Pages proxy the cookie is first-party and uses `SameSite=Lax` (#79). The API remains stateless apart from the DB.
 - **Request handling:**
   - A global `JwtAuthGuard` protects everything. Routes opt out explicitly with `@Public()`: health, register, login, refresh, forgot password and reset password.
   - `@CurrentUser()` exposes the authenticated context to controllers.
-- **Email:** sending is behind a `Mailer` port. In dev the implementation is a console stub that logs the link; a real provider (Resend or SES) gets chosen before production.
+- **Email:** sending is behind a mail port. `MAIL_TRANSPORT=console` (dev and tests) logs the link; `apps-script` (production) posts to the Google Apps Script relay in `infra/mail-relay/` (roadmap #83). Sends are fire-and-forget and never block the request.
 
 ## 8. Household authorization
 
@@ -234,7 +234,7 @@ Feature modules, as listed in the root file: `auth`, `households`, `categories`,
 
 ## 12. Logging
 
-- Use the Nest `Logger` with a class context (`new Logger(CreateTransactionUseCase.name)`). Log as JSON to stdout in production, which Cloud Run collects.
+- Use the Nest `Logger` with a class context (`new Logger(CreateTransactionUseCase.name)`). Log as JSON to stdout in production, which Render collects.
 - **Log:** request id, method, path, status, duration, userId and householdId, at warn or error level for failures.
 - **Never log:** passwords, tokens, reset links in production, full request bodies or lists of financial records.
 

@@ -1,0 +1,19 @@
+# Keep-awake cron Worker (FOR-150). Deploy: see README.md.
+name = "tandem-keep-awake"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+# Cron only: no public *.workers.dev URL is needed.
+workers_dev = false
+
+[triggers]
+# Every 10 minutes (UTC). Render's free service sleeps after 15 idle minutes.
+crons = ["*/10 * * * *"]
+
+[vars]
+# Replace with the Render API origin (no path, no trailing slash) before deploying.
+# Not a secret: it's the public API URL. The Worker skips the ping while this is the placeholder.
+API_ORIGIN = "https://REPLACE-ME.onrender.com"
+
+[observability]
+enabled = true

@@ -16,6 +16,10 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
     return this.prisma.refreshToken.findUnique({ where: { tokenHash } });
   }
 
+  findById(id: string): Promise<RefreshTokenRecord | null> {
+    return this.prisma.refreshToken.findUnique({ where: { id } });
+  }
+
   rotate(currentId: string, replacement: NewRefreshToken, at: Date): Promise<RefreshTokenRecord | null> {
     return this.prisma.$transaction(async (tx) => {
       // Conditional update = compare-and-set: only one concurrent caller can win.

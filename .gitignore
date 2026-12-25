@@ -4,3 +4,7 @@ dist
 .DS_Store
 coverage
 *.log
+# Wrangler local state (pages dev / dev)
+.wrangler
+# Wrangler local secrets (pages dev / dev)
+.dev.vars*

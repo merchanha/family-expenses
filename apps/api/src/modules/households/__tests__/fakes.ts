@@ -1,3 +1,4 @@
+import type { Locale } from '@tandem/shared';
 import type { HouseholdRecord, InviteRecord, NewMember, UserIdentity } from '../domain/household';
 import { HouseholdPatch, HouseholdRepository, MemberPatch, NewHousehold } from '../domain/household.repository';
 import { InviteRepository, NewInvite } from '../domain/invite.repository';
@@ -15,8 +16,8 @@ export class InMemoryHouseholdRepository extends HouseholdRepository {
   readonly users = new Map<string, UserIdentity>();
   categoriesSeededFor: string[] = [];
 
-  addUser(name: string, email: string): UserIdentity {
-    const u = { id: id('user'), name, email };
+  addUser(name: string, email: string, locale: Locale = 'ES'): UserIdentity {
+    const u = { id: id('user'), name, email, locale };
     this.users.set(u.id, u);
     return u;
   }
@@ -53,6 +54,9 @@ export class InMemoryHouseholdRepository extends HouseholdRepository {
   }
   async findUser(userId: string) {
     return this.users.get(userId) ?? null;
+  }
+  async findUserByEmail(email: string) {
+    return [...this.users.values()].find((u) => u.email === email) ?? null;
   }
 }
 

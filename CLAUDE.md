@@ -77,8 +77,8 @@ Ownership:
 | Backend | Node.js 22, NestJS 10, TypeScript (strict), Prisma 5, PostgreSQL 16, Zod validation, Jest + Supertest |
 | Contract | `@tandem/shared` Zod schemas used by both apps |
 | Auth | Our own email/password auth issuing JWTs from the API (**not** Supabase Auth) |
-| Database | PostgreSQL. Local: Docker (`docker-compose.yml`, port 5433). Hosted: Supabase **PostgreSQL only** |
-| Hosting | Web → Cloudflare Pages. API → Google Cloud Run (stateless container) |
+| Database | PostgreSQL. Local: Docker (`docker-compose.yml`, port 5433). Hosted: Neon Free (pooled URL for the app, direct URL for migrations) |
+| Hosting | Web → Cloudflare Pages, with a Pages Function that proxies `/api/*` to the API (same origin). API → Render free web service (stateless Docker container, one instance). No credit card on any service (roadmap §11, P9) |
 | Source control / CI | GitHub + GitHub Actions (the repo is not under git yet; that is a P1 follow-up) |
 
 Not yet installed: React Hook Form and Recharts. Add each when the first feature needs it, and say why.
@@ -90,7 +90,7 @@ Not yet installed: React Hook Form and Recharts. Add each when the first feature
 ## 4. High-level architecture
 
 ```text
-Browser (Cloudflare Pages)          Cloud Run                       Supabase
+Browser (Cloudflare Pages)          Render (free web service)       Neon
 ┌──────────────────────┐  REST/JSON ┌──────────────────────────┐  Prisma ┌────────────┐
 │ apps/web (SPA)       │──────────▶│ apps/api (NestJS)         │───────▶│ PostgreSQL │
 │ TanStack Query cache │ Bearer JWT│ modular monolith          │        └────────────┘
@@ -100,6 +100,7 @@ Browser (Cloudflare Pages)          Cloud Run                       Supabase
 ```
 
 - Two independently deployable apps that talk only over a REST API under `/api`.
+- In production the browser calls `/api` on the Pages origin, and a Pages Function forwards it to Render. Locally, Vite proxies `/api` the same way.
 - The backend is a **modular monolith**: one deployable, one module per feature. No microservices.
 - Both apps are organised **by feature**, using Clean Architecture layers only where they add value:
 
@@ -216,10 +217,10 @@ Full rules: `docs/BUSINESS_RULES.md`. Both apps must use these definitions witho
 - **Auth model:** email and password, handled by the API.
   - Passwords are hashed with a slow hash (argon2id preferred; settle it in P1).
   - The API issues a short-lived **access JWT**, sent as `Authorization: Bearer`, plus a **refresh token**.
-  - How the refresh token is stored on the client (httpOnly cookie with rotation, or another option) is decided **at the start of P1** and recorded in the roadmap's decisions table. The PO currently leans towards an httpOnly cookie with rotation. Web on Cloudflare Pages and API on Cloud Run are cross-site, so cookie settings and CORS credentials must account for that.
+  - The refresh token is an httpOnly cookie with rotation (roadmap Decision #5). The Pages `/api` proxy makes web and API same-origin, so the cookie is first-party and uses `SameSite=Lax` in production too (Decision #79). The proxy forwards the client IP with a shared secret header, and the API trusts that IP only when the secret matches (Decision #80).
   - Supabase Auth is **not** used.
 - **Household authorization on every protected financial operation.** The API resolves the user's household from the authenticated user's membership. It **never trusts** a `householdId` or `userId` sent by the client unless it has checked it against that membership. Accessing another household's data returns `404`, so the API does not reveal that the resource exists.
-- The API is **stateless** (Cloud Run): no in-memory sessions, and no local files as state.
+- The API is **stateless** (Render can restart it at any time): no in-memory sessions, and no local files as state.
 - **Secrets** (DB URL, JWT secrets, provider keys) live only in API environment variables. **Nothing secret goes into the web bundle**: every `VITE_*` variable is public.
 - Never log passwords, tokens, full request bodies or full financial records.
 

@@ -46,8 +46,11 @@ export class CreateInviteUseCase {
       expiresAt,
     });
     const inviteUrl = `${this.settings.webAppUrl}/join?token=${encodeURIComponent(raw)}`;
+    // P7: the invitee's language if they already have an account, else the inviter's (best guess).
+    const invitee = await this.households.findUserByEmail(input.email);
     await this.mail.sendHouseholdInvite({
       to: input.email,
+      locale: invitee?.locale ?? inviter.locale,
       inviterName: inviter.name,
       householdName: household.name,
       link: inviteUrl,

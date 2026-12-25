@@ -1,0 +1,20 @@
+# Docker build context = repo root (apps/api/Dockerfile). Keep secrets, deps and noise out.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/coverage
+**/.wrangler
+**/*.log
+**/.DS_Store
+.git
+.github
+.claude
+design
+docs
+apps/web
+infra
+scripts
+apps/api/test
+apps/api/**/*.spec.ts
