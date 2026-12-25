@@ -69,6 +69,12 @@ describe('validateEnv (FOR-99)', () => {
     expect(validateEnv({ ...base, MAIL_TRANSPORT: 'apps-script', MAIL_RELAY_URL: prod.MAIL_RELAY_URL, MAIL_RELAY_TOKEN: prod.MAIL_RELAY_TOKEN }).MAIL_TRANSPORT).toBe('apps-script');
   });
 
+  it('REFRESH_REUSE_GRACE_SECONDS defaults to 30 and accepts 0–300 (#86)', () => {
+    expect(validateEnv(base).REFRESH_REUSE_GRACE_SECONDS).toBe(30);
+    expect(validateEnv({ ...base, REFRESH_REUSE_GRACE_SECONDS: '0' }).REFRESH_REUSE_GRACE_SECONDS).toBe(0);
+    for (const v of ['-1', '301', 'abc']) expect(() => validateEnv({ ...base, REFRESH_REUSE_GRACE_SECONDS: v })).toThrow(/REFRESH_REUSE_GRACE_SECONDS/);
+  });
+
   it('no longer reads JWT_REFRESH_SECRET (FOR-113)', () => {
     expect(validateEnv({ ...base, JWT_REFRESH_SECRET: 'x' })).not.toHaveProperty('JWT_REFRESH_SECRET');
   });

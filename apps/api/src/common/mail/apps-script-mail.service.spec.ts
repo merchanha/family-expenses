@@ -91,12 +91,14 @@ describe('mail templates (P7: recipient language)', () => {
 
 describe('describeFailure (FOR-153)', () => {
   it('adds the network code from the fetch cause', () => {
-    const err = new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED 1.2.3.4:443'), { code: 'ECONNREFUSED' }) });
+    const err = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('connect ECONNREFUSED 1.2.3.4:443'), { code: 'ECONNREFUSED' }),
+    });
     expect(describeFailure(err)).toBe('TypeError (ECONNREFUSED)');
   });
 
   it('falls back to the cause name, then the error name, and never includes messages', () => {
-    const timeout = new TypeError('fetch failed', { cause: new DOMException('timed out', 'TimeoutError') });
+    const timeout = Object.assign(new TypeError('fetch failed'), { cause: new DOMException('timed out', 'TimeoutError') });
     expect(describeFailure(timeout)).toBe('TypeError (TimeoutError)');
     const plain = new Error('https://script.google.com/macros/s/secret-id/exec unreachable');
     expect(describeFailure(plain)).toBe('Error');
